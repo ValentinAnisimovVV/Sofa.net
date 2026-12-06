@@ -1,0 +1,38 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{# extrahead идёт после extrastyle всех страниц (в том числе login.css), поэтому тема гарантированно побеждает #}
+{% block extrahead %}
+  {{ block.super }}
+  <meta name="theme-color" content="#011a43">
+  <link rel="icon" type="image/svg+xml" href="{% static 'brand/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'sofa/admin.css' %}">
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a class="sofa-brand" href="{% url 'admin:index' %}">
+    <svg viewBox="0 0 64 44" aria-hidden="true">
+      <g fill="currentColor">
+        <rect x="14" y="3" width="36" height="20" rx="9" opacity=".55"/>
+        <rect x="2" y="15" width="14" height="22" rx="7"/>
+        <rect x="48" y="15" width="14" height="22" rx="7"/>
+        <rect x="9" y="22" width="46" height="15" rx="7.5"/>
+        <rect x="13" y="37" width="5" height="6" rx="2.5"/>
+        <rect x="46" y="37" width="5" height="6" rx="2.5"/>
+      </g>
+    </svg>
+    <span>Sofa<b>.net</b></span>
+    <small>управление</small>
+  </a>
+</div>
+{% endblock %}
+
+{% block userlinks %}
+  <a class="sofa-back" href="{% url 'quiz_list' %}">▶ К играм</a>
+  {{ block.super }}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

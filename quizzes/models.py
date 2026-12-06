@@ -1,0 +1,193 @@
+import unicodedata
+
+from django.contrib.auth.models import User
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.validators import MinValueValidator
+from django.db import models
+
+
+def normalize_answer(value):
+    """Приводит ответ к виду для сравнения: регистр, «ё»/«е», знаки препинания и лишние пробелы."""
+    value = (value or '').lower().replace('ё', 'е')
+    # Убираем только знаки препинания (категория P*). Эмодзи (So) сохраняем.
+    value = ''.join(ch for ch in value if not unicodedata.category(ch).startswith('P'))
+    return ' '.join(value.split())
+
+
+class Quiz(models.Model):
+    """Квиз целиком — набор раундов."""
+    title = models.CharField(max_length=200, verbose_name='Название')
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='quizzes',
+        verbose_name='Автор',
+    )
+    description = models.TextField(blank=True, verbose_name='Описание')
+    is_public = models.BooleanField(default=False, verbose_name='Публичный')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Создан')
+
+    class Meta:
+        verbose_name = 'Квиз'
+        verbose_name_plural = 'Квизы'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.title
+
+    def validation_problems(self):
+        """Что мешает провести этот квиз. Пустой список — квиз готов к игре."""
+        problems = []
+        rounds = list(self.rounds.prefetch_related('questions'))
+        if not rounds:
+            return ['В квизе нет раундов']
+        for round_ in rounds:
+            questions = list(round_.questions.all())
+            if not questions:
+                problems.append(f'Раунд «{round_.title}» пуст — добавьте вопросы')
+            for question in questions:
+                label = f'«{round_.title}», вопрос {question.order}'
+                if round_.round_type != 'buzzer' and not question.has_answer:
+                    problems.append(f'{label}: не указан правильный ответ — все ответы будут неверными')
+                if question.effective_time_limit < 1:
+                    problems.append(f'{label}: время на вопрос должно быть не меньше 1 секунды')
+        return problems
+
+
+class Round(models.Model):
+    """Раунд внутри квиза — например, «Своя игра» или «Эмодзи-ребусы»."""
+    ROUND_TYPES = [
+        ('buzzer', 'Кнопка (кто первый)'),
+        ('sync', 'Синхрон (текстовый ответ)'),
+        ('emoji', 'Эмодзи-ребус'),
+        ('media', 'Где логика? (картинка)'),
+    ]
+
+    quiz = models.ForeignKey(
+        Quiz,
+        related_name='rounds',
+        on_delete=models.CASCADE,
+        verbose_name='Квиз',
+    )
+    order = models.PositiveIntegerField(default=0, verbose_name='Порядок')
+    round_type = models.CharField(
+        max_length=20,
+        choices=ROUND_TYPES,
+        default='buzzer',
+        verbose_name='Тип раунда',
+    )
+    title = models.CharField(max_length=200, verbose_name='Название раунда')
+    time_limit = models.PositiveIntegerField(
+        default=30,
+        validators=[MinValueValidator(1)],
+        verbose_name='Время на вопрос (сек)',
+    )
+    points = models.PositiveIntegerField(default=100, verbose_name='Очки за правильный ответ')
+
+    class Meta:
+        verbose_name = 'Раунд'
+        verbose_name_plural = 'Раунды'
+        ordering = ['order']
+
+    def __str__(self):
+        return f'{self.quiz.title} — {self.title}'
+
+
+class Question(models.Model):
+    """Один вопрос внутри раунда."""
+    round = models.ForeignKey(
+        Round,
+        related_name='questions',
+        on_delete=models.CASCADE,
+        verbose_name='Раунд',
+    )
+    order = models.PositiveIntegerField(default=0, verbose_name='Порядок')
+    text = models.TextField(verbose_name='Текст вопроса')
+    image = models.ImageField(
+        upload_to='questions/',
+        blank=True,
+        null=True,
+        verbose_name='Картинка',
+    )
+    correct_answer = models.CharField(
+        max_length=300,
+        blank=True,
+        verbose_name='Правильный ответ',
+    )
+    acceptable_answers = models.JSONField(
+        default=list,
+        blank=True,
+        verbose_name='Допустимые варианты ответа',
+        help_text='Список строк: ["ёлка", "елка", "новогодняя ёлка"]',
+    )
+    points = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name='Очки за вопрос',
+        help_text='Пусто — берётся из раунда',
+    )
+    time_limit = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        verbose_name='Время на вопрос (сек)',
+        help_text='Пусто — берётся из раунда',
+    )
+
+    class Meta:
+        verbose_name = 'Вопрос'
+        verbose_name_plural = 'Вопросы'
+        ordering = ['order']
+
+    def __str__(self):
+        return f'{self.round.title} #{self.order}: {self.text[:50]}'
+
+    def _round_or_none(self):
+        try:
+            return self.round
+        except ObjectDoesNotExist:
+            return None
+
+    @property
+    def has_answer(self):
+        """Есть ли хотя бы один вариант правильного ответа."""
+        if normalize_answer(self.correct_answer):
+            return True
+        if isinstance(self.acceptable_answers, list):
+            return any(normalize_answer(a) for a in self.acceptable_answers if isinstance(a, str))
+        return False
+
+    def clean(self):
+        super().clean()
+        if not isinstance(self.acceptable_answers, list) or not all(
+            isinstance(a, str) for a in self.acceptable_answers
+        ):
+            raise ValidationError({'acceptable_answers': 'Нужен список строк, например ["ёлка", "елка"]'})
+        round_ = self._round_or_none()
+        if round_ is not None and round_.round_type != 'buzzer' and not self.has_answer:
+            raise ValidationError({
+                'correct_answer': 'В текстовом раунде укажите правильный ответ или допустимые варианты',
+            })
+
+    @property
+    def effective_points(self):
+        return self.points if self.points is not None else self.round.points
+
+    @property
+    def effective_time_limit(self):
+        return self.time_limit if self.time_limit is not None else self.round.time_limit
+
+    @property
+    def is_buzzer(self):
+        return self.round.round_type == 'buzzer'
+
+    def accepts(self, answer):
+        """Засчитывается ли текстовый ответ игрока."""
+        given = normalize_answer(answer)
+        if not given:
+            return False
+        variants = {normalize_answer(self.correct_answer)}
+        if isinstance(self.acceptable_answers, list):
+            variants.update(normalize_answer(a) for a in self.acceptable_answers if isinstance(a, str))
+        variants.discard('')
+        return given in variants

@@ -1,0 +1,17 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru" class="{% block html_class %}{% endblock %}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#011a43">
+  <title>{% block title %}Sofa.net{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'brand/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'game/game.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
+  {% block content %}{% endblock %}
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

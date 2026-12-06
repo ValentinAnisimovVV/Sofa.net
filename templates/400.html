@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Sofa.net — некорректный запрос{% endblock %}
+{% block body_class %}error-page{% endblock %}
+
+{% block content %}
+<main class="error-screen">
+  <div class="card pad error-card">
+    {% include 'partials/wordmark.html' %}
+    <div class="error-code" aria-hidden="true">400</div>
+    <h1>Некорректный запрос</h1>
+    <p class="muted">Сервер не смог разобрать запрос. Обновите страницу и попробуйте снова.</p>
+    <div class="actions">
+      <a class="btn primary" href="{% url 'home' %}">На главную</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

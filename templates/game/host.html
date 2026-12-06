@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sofa.net — ведущий{% endblock %}
+{% block body_class %}host{% endblock %}
+
+{% block content %}
+<main class="app">
+  <header class="topbar">
+    {% include 'partials/wordmark.html' %}
+    <div class="top-actions">
+      <span id="conn" class="conn" role="status">подключение…</span>
+      <a class="btn" href="{{ screen_url }}" target="_blank" rel="noopener">📺 Экран для зала</a>
+    </div>
+  </header>
+
+  {% if local_only %}
+    <div class="notice warn">
+      QR-код ведёт на <b>{{ join_url }}</b>: телефоны не смогут открыть localhost.
+      Запустите сервер с PUBLIC_BASE_URL, например <code>http://192.168.0.10:8000</code>.
+    </div>
+  {% endif %}
+
+  <div class="console">
+    <div class="col-main">
+      <section id="lobby" class="card pad" hidden>
+        <div class="lobby-grid">
+          <div class="qr-card">
+            <img src="data:image/png;base64,{{ qr }}" alt="QR-код для входа в игру">
+            <div class="code-tiles" aria-label="Код комнаты {{ session.join_code }}">{% for ch in session.join_code %}<span>{{ ch }}</span>{% endfor %}</div>
+            <p class="url">{{ join_url }}</p>
+          </div>
+          <div class="lobby-side">
+            <h1>{{ session.quiz.title }}</h1>
+            <h2>Игроки <span id="player-count" class="count"></span></h2>
+            <div id="lobby-players" class="chips"></div>
+            <p class="hint">Игроки появятся здесь, как только отсканируют QR-код и введут ник.</p>
+            <button id="btn-start" class="btn primary big" type="button">Начать игру</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="game" class="card pad" hidden>
+        <div class="stage-top">
+          <span id="phase-pill" class="pill" data-phase="idle"><i class="dot"></i><span id="phase-label" aria-live="polite"></span></span>
+          {% include 'partials/ring.html' with id='timer' size='84px' %}
+        </div>
+        <div id="q-meta" class="meta"></div>
+        <p id="q-text" class="q-text"></p>
+        <img id="q-image" class="q-image" alt="Картинка к вопросу" hidden>
+
+        <div id="buzz-box" class="callout" hidden>
+          <div class="callout-who">
+            <span id="buzz-avatar"></span>
+            <div><small>Первым нажал</small><b id="buzz-name">—</b></div>
+          </div>
+          <div class="callout-actions">
+            <button id="btn-correct" class="btn ok big" type="button">✔ Верно</button>
+            <button id="btn-wrong" class="btn bad big" type="button">✘ Неверно</button>
+          </div>
+        </div>
+
+        <div id="answers-box" hidden>
+          <h3 class="h-sm">Ответы игроков <span id="answers-count" class="count"></span></h3>
+          <ul id="answers" class="answers"></ul>
+        </div>
+
+        <div id="reveal-box" class="reveal" hidden>
+          <small>Правильный ответ</small>
+          <b id="reveal-answer"></b>
+        </div>
+      </section>
+
+      <section id="finished" class="card pad" hidden>
+        <h1>Игра завершена 🎉</h1>
+        <div id="podium" class="podium"></div>
+      </section>
+
+      <div id="dock" class="dock" hidden>
+        <button id="btn-next" class="btn primary" type="button">Открыть вопрос</button>
+        <button id="btn-reveal" class="btn" type="button">Показать ответ</button>
+        <button id="btn-finish" class="btn" type="button">Завершить игру</button>
+      </div>
+    </div>
+
+    <aside class="col-side">
+      <section class="card pad">
+        <h2 class="h-sm" style="margin-bottom:12px">Таблица</h2>
+        <ol id="leaderboard" class="board"></ol>
+      </section>
+    </aside>
+  </div>
+</main>
+
+{{ config|json_script:"game-config" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'game/common.js' %}"></script>
+<script src="{% static 'game/host.js' %}"></script>
+{% endblock %}

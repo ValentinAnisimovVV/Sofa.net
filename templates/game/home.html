@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sofa.net — квизы для вечеринок{% endblock %}
+{% block body_class %}home{% endblock %}
+
+{% block content %}
+<main class="app">
+  <section class="hero">
+    <img src="{% static 'brand/logo-dark.png' %}" alt="Sofa.net" width="728" height="491">
+    <p class="lead">Интерактивные квизы для вечеринок: гости играют с телефонов, а вы ведёте игру с дивана.</p>
+    <div class="actions">
+      <a class="btn primary" href="{% url 'quiz_list' %}">Мои квизы</a>
+      <a class="btn" href="/admin/">Админка</a>
+    </div>
+  </section>
+
+  <section class="features" aria-label="Возможности">
+    <div class="card feature">
+      <span class="emoji" aria-hidden="true">⚡</span>
+      <b>Кто быстрее</b>
+      <p>Гигантская кнопка на телефоне. Побеждает тот, кто нажал первым, без споров.</p>
+    </div>
+    <div class="card feature">
+      <span class="emoji" aria-hidden="true">✍️</span>
+      <b>Ответы текстом</b>
+      <p>Ребусы, картинки и эмодзи. Ответы проверяются автоматически, а вы можете поправить решение.</p>
+    </div>
+    <div class="card feature">
+      <span class="emoji" aria-hidden="true">📺</span>
+      <b>Экран для зала</b>
+      <p>QR-код для входа, таймер, таблица очков и пьедестал на проекторе или телевизоре.</p>
+    </div>
+  </section>
+</main>
+{% endblock %}

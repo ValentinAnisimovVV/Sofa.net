@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sofa.net — игра{% endblock %}
+{% block body_class %}player{% endblock %}
+
+{% block content %}
+<main class="app narrow">
+  <section id="join" class="card pad join-card" hidden>
+    {% include 'partials/wordmark.html' %}
+    <h1>{{ session.quiz.title }}</h1>
+    <p class="muted">Введите ник — и вы в игре. Код комнаты:</p>
+    <div class="code-tiles small" aria-label="Код комнаты {{ session.join_code }}">{% for ch in session.join_code %}<span>{{ ch }}</span>{% endfor %}</div>
+    <label for="nickname" class="sr-only">Ваш ник</label>
+    <input id="nickname" class="field" maxlength="30" placeholder="Твой ник" autocomplete="off" autocapitalize="words">
+    <button id="btn-join" class="btn primary big" type="button">Войти в игру</button>
+    <p id="join-error" class="error" role="alert"></p>
+  </section>
+
+  <section id="game" hidden>
+    <header class="p-head">
+      <div class="who"><span id="me-avatar"></span><span id="me"></span></div>
+      <span id="conn" class="conn" role="status">подключение…</span>
+    </header>
+
+    <section id="finished" class="card pad" hidden>
+      <h1>Игра завершена 🎉</h1>
+      <p id="my-place" class="place-line"></p>
+      <div id="podium" class="podium"></div>
+    </section>
+
+    <div id="stage" class="card pad">
+      <div class="stage-top">
+        <span id="phase-pill" class="pill" data-phase="idle"><i class="dot"></i><span id="phase-text" aria-live="polite">Ждём начала игры</span></span>
+        {% include 'partials/ring.html' with id='timer' size='70px' %}
+      </div>
+
+      <div id="q" class="question" hidden>
+        <div id="q-meta" class="meta"></div>
+        <p id="q-text" class="q-text"></p>
+        <img id="q-image" class="q-image" alt="Картинка к вопросу" hidden>
+      </div>
+
+      <div id="buzz-zone" hidden>
+        <button id="buzz" class="buzz" type="button" data-state="closed" aria-label="Нажать кнопку, чтобы ответить первым" disabled>ЖМИ!</button>
+      </div>
+
+      <form id="answer-form" class="answer-form" hidden>
+        <label for="answer" class="sr-only">Ваш ответ</label>
+        <input id="answer" class="field" maxlength="300" placeholder="Твой ответ" autocomplete="off">
+        <button id="answer-submit" class="btn primary big" type="submit">Отправить ответ</button>
+      </form>
+      <div id="answer-status" class="answer-ok" role="status" hidden>
+        <span aria-hidden="true">✔</span><span id="answer-text"></span>
+      </div>
+
+      <div id="result" class="result-banner" role="status" aria-live="polite" hidden>
+        <span id="result-ico" class="ico" aria-hidden="true"></span>
+        <div><b id="result-title"></b><small id="result-sub"></small></div>
+      </div>
+    </div>
+
+    <section class="card pad">
+      <h2 class="h-sm" style="margin-bottom:12px">Таблица</h2>
+      <ol id="scores" class="board"></ol>
+    </section>
+  </section>
+</main>
+
+{{ config|json_script:"game-config" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'game/common.js' %}"></script>
+<script src="{% static 'game/player.js' %}"></script>
+{% endblock %}

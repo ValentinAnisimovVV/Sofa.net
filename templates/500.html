@@ -1,0 +1,25 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#011a43">
+  <title>Sofa.net — ошибка сервера</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'brand/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'game/game.css' %}">
+</head>
+<body class="error-page">
+  <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
+  <main class="error-screen">
+    <div class="card pad error-card">
+      <a class="wordmark" href="/"><span>Sofa<b>.net</b></span></a>
+      <div class="error-code" aria-hidden="true">500</div>
+      <h1>Что-то пошло не так</h1>
+      <p class="muted">На сервере произошла ошибка. Мы уже в курсе. Обновите страницу через минуту; если игра шла, ваши очки сохранены.</p>
+      <div class="actions">
+        <a class="btn primary" href="/">На главную</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

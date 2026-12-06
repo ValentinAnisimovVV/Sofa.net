@@ -1,0 +1,7 @@
+<div id="{{ id }}" class="ring idle" style="--size: {{ size|default:'96px' }}" role="timer" aria-label="Оставшееся время">
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle class="track" cx="50" cy="50" r="44" fill="none" stroke-width="8"/>
+    <circle class="fg" cx="50" cy="50" r="44" fill="none" stroke-width="8" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+  </svg>
+  <span class="num">—</span>
+</div>

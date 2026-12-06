@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sofa.net — экран для зала{% endblock %}
+{% block html_class %}screen{% endblock %}
+{% block body_class %}screen{% endblock %}
+
+{% block content %}
+<main class="app">
+  <header class="topbar">
+    {% include 'partials/wordmark.html' %}
+    <div class="top-actions">
+      <span id="conn" class="conn" role="status">подключение…</span>
+      <button id="sound-toggle" class="btn small sound-btn" type="button" aria-pressed="false">🔇 Включить звук</button>
+    </div>
+  </header>
+
+  <section id="lobby" class="card pad" hidden>
+    <div class="lobby-grid">
+      <div class="qr-card">
+        <img src="data:image/png;base64,{{ qr }}" alt="QR-код для входа в игру">
+        <div class="code-tiles" aria-label="Код комнаты {{ session.join_code }}">{% for ch in session.join_code %}<span>{{ ch }}</span>{% endfor %}</div>
+        <p class="url">{{ join_url }}</p>
+      </div>
+      <div class="lobby-side">
+        <h1>{{ session.quiz.title }}</h1>
+        <h2>Сканируйте код и подключайтесь <span id="player-count" class="count"></span></h2>
+        <div id="lobby-players" class="chips big"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="screen-grid">
+    <div>
+      <section id="game" class="card pad" hidden>
+        <div class="stage-top">
+          <span id="phase-pill" class="pill" data-phase="idle"><i class="dot"></i><span id="phase-label" aria-live="polite"></span></span>
+          {% include 'partials/ring.html' with id='timer' size='clamp(90px, 9vw, 170px)' %}
+        </div>
+        <div id="q-meta" class="meta"></div>
+        <p id="q-text" class="q-text"></p>
+        <img id="q-image" class="q-image" alt="Картинка к вопросу" hidden>
+
+        <p id="locked-box" class="banner" hidden><span id="locked-avatar"></span><span>Первым нажал: <b id="locked-name"></b></span></p>
+
+        <div id="reveal-box" hidden>
+          <div class="reveal"><small>Правильный ответ</small><b id="reveal-answer"></b></div>
+          <ul id="reveal-results" class="results"></ul>
+        </div>
+      </section>
+
+      <section id="finished" class="card pad" hidden>
+        <h1>Итоги игры 🎉</h1>
+        <div id="podium" class="podium"></div>
+      </section>
+    </div>
+
+    <aside class="card pad" id="board-card">
+      <h2 class="h-sm" style="margin-bottom:12px">Таблица</h2>
+      <ol id="scores" class="board"></ol>
+    </aside>
+  </div>
+</main>
+
+{{ config|json_script:"game-config" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'game/common.js' %}"></script>
+<script src="{% static 'game/screen.js' %}"></script>
+{% endblock %}

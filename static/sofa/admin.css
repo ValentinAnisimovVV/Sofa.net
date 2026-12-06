@@ -1,0 +1,268 @@
+/* ==========================================================================
+   Sofa.net — тема админки Django.
+   Подключается после стилей админки (block extrastyle) и перекрашивает её переменные.
+   Тема всегда тёмная, как и вся остальная часть сайта.
+   ========================================================================== */
+
+:root,
+html[data-theme="light"],
+html[data-theme="dark"],
+html[data-theme="auto"] {
+  color-scheme: dark;
+
+  --primary: #0b3a86;
+  --secondary: #042a66;
+  --accent: #e7f40e;
+  --primary-fg: #f3f6ff;
+
+  --body-fg: #e8eeff;
+  --body-bg: rgba(8, 28, 72, 0.86);
+  --body-quiet-color: #93a7d2;
+  --body-medium-color: #c9d5f0;
+  --body-loud-color: #ffffff;
+
+  --header-color: #c9d5f0;
+  --header-branding-color: #e7f40e;
+  --header-bg: rgba(1, 20, 54, 0.82);
+  --header-link-color: #f3f6ff;
+
+  --breadcrumbs-fg: #93a7d2;
+  --breadcrumbs-link-fg: #e7f40e;
+  --breadcrumbs-bg: transparent;
+
+  --link-fg: #e7f40e;
+  --link-hover-color: #f4ff55;
+  --link-selected-fg: #e7f40e;
+
+  --hairline-color: rgba(255, 255, 255, 0.1);
+  --border-color: rgba(255, 255, 255, 0.18);
+  --error-fg: #ff8aa0;
+
+  --message-success-bg: rgba(47, 227, 160, 0.16);
+  --message-warning-bg: rgba(255, 178, 30, 0.16);
+  --message-error-bg: rgba(255, 107, 132, 0.16);
+
+  --darkened-bg: rgba(255, 255, 255, 0.04);
+  --selected-bg: rgba(231, 244, 14, 0.12);
+  --selected-row: rgba(231, 244, 14, 0.1);
+
+  --button-fg: #011a43;
+  --button-bg: #e7f40e;
+  --button-hover-bg: #f4ff55;
+  --default-button-bg: #e7f40e;
+  --default-button-hover-bg: #f4ff55;
+  --close-button-bg: #2a4a8a;
+  --close-button-hover-bg: #3a5fae;
+  --delete-button-bg: #ff6b84;
+  --delete-button-hover-bg: #ff8aa0;
+
+  --object-tools-fg: #f3f6ff;
+  --object-tools-bg: #2a4a8a;
+  --object-tools-hover-bg: #3a5fae;
+
+  --font-family-primary: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui,
+    -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html { background: #010d22; }
+
+body, body.login {
+  min-height: 100vh;
+  color: var(--body-fg);
+  background:
+    radial-gradient(900px 520px at 8% -8%, rgba(231, 244, 14, 0.13), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, rgba(40, 96, 255, 0.32), transparent 55%),
+    radial-gradient(700px 500px at 40% 110%, rgba(150, 60, 255, 0.2), transparent 55%),
+    linear-gradient(180deg, #02173d 0%, #010d22 100%);
+  background-attachment: fixed;
+}
+
+/* Тему не переключаем: сайт целиком тёмный. */
+.theme-toggle, #theme-toggle { display: none !important; }
+
+a:link, a:visited { color: var(--link-fg); }
+a:hover { color: var(--link-hover-color); }
+
+/* --- Шапка ---------------------------------------------------------------- */
+#header {
+  background: var(--header-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-color);
+  padding: 12px 28px;
+}
+#site-name { margin: 0; }
+#site-name a.sofa-brand {
+  display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+  font-weight: 800; font-size: 1.5rem; letter-spacing: -0.02em; color: #f3f6ff;
+}
+#site-name a.sofa-brand svg { width: 40px; height: auto; color: #e7f40e; filter: drop-shadow(0 0 10px rgba(231, 244, 14, 0.5)); }
+#site-name a.sofa-brand b { color: #e7f40e; font-weight: 800; }
+#site-name a.sofa-brand small {
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: #93a7d2; border: 1px solid var(--border-color); border-radius: 999px; padding: 2px 10px; margin-left: 4px;
+}
+#user-tools { font-size: 0.85rem; color: var(--header-color); }
+#user-tools a { border-bottom: 0; font-weight: 700; }
+#user-tools a.sofa-back {
+  background: #e7f40e; color: #011a43; padding: 6px 12px; border-radius: 999px; margin-right: 10px;
+}
+#user-tools a.sofa-back:hover { background: #f4ff55; color: #011a43; }
+
+div.breadcrumbs { padding: 14px 28px; font-size: 0.9rem; border: 0; }
+
+/* --- Контент и карточки ----------------------------------------------------- */
+#content { padding: 8px 28px 28px; }
+#content h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; color: #fff; margin: 6px 0 18px; }
+#content h2, #content h3 { color: var(--body-medium-color); }
+
+.module {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(0, 4, 20, 0.4);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  margin-bottom: 22px;
+}
+.module h2, .module caption, .inline-group h2 {
+  background: rgba(1, 20, 54, 0.7);
+  color: #e7f40e;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+.module h2 a, .module caption a { color: #e7f40e; }
+.module th, .module td { border-bottom: 1px solid var(--hairline-color); }
+.module table { width: 100%; border-collapse: collapse; }
+.module td, .module th { padding: 10px 14px; }
+.dashboard .module table th { width: 100%; }
+
+/* Приложения на главной админки */
+.app-game .module caption, .app-quizzes .module caption { background: rgba(1, 20, 54, 0.7); }
+.addlink, .changelink, .viewlink { font-weight: 700; }
+
+/* --- Таблицы списков --------------------------------------------------------- */
+#changelist table thead th { background: rgba(1, 20, 54, 0.6); color: var(--body-medium-color); border-bottom: 1px solid var(--border-color); }
+#changelist table thead th a:link, #changelist table thead th a:visited { color: var(--body-medium-color); }
+#changelist table thead th.sorted { background: rgba(231, 244, 14, 0.1); }
+#changelist table tbody tr:hover td, #changelist table tbody tr:hover th { background: rgba(255, 255, 255, 0.05); }
+tr.selected td, tr.selected th { background: var(--selected-row) !important; }
+.row1, .row1 td, .row1 th { background: transparent; }
+.row2, .row2 td, .row2 th { background: rgba(255, 255, 255, 0.03); }
+
+#toolbar { background: transparent; border: 0; padding: 0 0 12px; }
+#changelist-search input[type="text"] { min-width: 280px; }
+.actions { background: rgba(1, 20, 54, 0.5); border-radius: 14px; border: 1px solid var(--border-color); padding: 10px 14px; }
+.paginator { background: transparent; border: 0; color: var(--body-quiet-color); }
+.paginator a:link, .paginator a:visited { background: #2a4a8a; color: #f3f6ff; border-radius: 8px; }
+.paginator a:hover { background: #3a5fae; }
+.paginator .this-page { color: #e7f40e; font-weight: 800; }
+
+#changelist-filter {
+  background: rgba(8, 28, 72, 0.86); border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden;
+}
+#changelist-filter h2 { background: rgba(1, 20, 54, 0.7); color: #e7f40e; border: 0; }
+#changelist-filter h3 { color: var(--body-medium-color); }
+#changelist-filter li.selected { border-left: 5px solid #e7f40e; }
+#changelist-filter li.selected a { color: #e7f40e; font-weight: 800; }
+
+/* --- Формы ---------------------------------------------------------------------- */
+fieldset.module { border-radius: 20px; }
+.form-row { border-bottom: 1px solid var(--hairline-color); padding: 12px 16px; }
+.aligned label { color: var(--body-medium-color); font-weight: 700; }
+.help, .helptext, form .aligned p.help, form .aligned div.help { color: var(--body-quiet-color); }
+.required label, label.required { color: #fff; }
+
+input[type="text"], input[type="password"], input[type="email"], input[type="url"], input[type="number"],
+input[type="tel"], input[type="date"], input[type="time"], input[type="search"], textarea, select,
+.vTextField, .vLargeTextField, .vURLField, .vIntegerField {
+  background: rgba(1, 13, 34, 0.65);
+  color: var(--body-fg);
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input[type="text"]:focus, input[type="password"]:focus, input[type="email"]:focus, input[type="number"]:focus,
+input[type="search"]:focus, textarea:focus, select:focus {
+  outline: none; border-color: #e7f40e; box-shadow: 0 0 0 4px rgba(231, 244, 14, 0.14);
+}
+select { height: auto; line-height: 1.4; min-height: 2.5em; padding-right: 30px; }
+select option { background: #04204f; color: #f3f6ff; }
+textarea { line-height: 1.45; }
+.inline-group .tabular { overflow-x: auto; }
+.inline-group .aligned textarea { min-height: 5.5em; }
+input[type="checkbox"], input[type="radio"] { accent-color: #e7f40e; }
+input[type="file"] { color: var(--body-quiet-color); }
+input::placeholder, textarea::placeholder { color: var(--body-quiet-color); }
+.errorlist li { background: rgba(255, 107, 132, 0.14); color: #ffc3cd; border-radius: 8px; }
+.errornote { background: rgba(255, 107, 132, 0.16); border: 1px solid rgba(255, 107, 132, 0.5); color: #ffc3cd; border-radius: 12px; }
+.form-row.errors { background: rgba(255, 107, 132, 0.07); border: 0; border-bottom: 1px solid rgba(255, 107, 132, 0.4); }
+
+/* --- Кнопки -------------------------------------------------------------------- */
+.button, input[type="submit"], input[type="button"], .submit-row input, a.button {
+  background: #2a4a8a; color: #f3f6ff; border: 1px solid var(--border-color); border-radius: 12px;
+  padding: 10px 18px; font-weight: 800; font-family: inherit; cursor: pointer;
+  transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.button:hover, input[type="submit"]:hover, input[type="button"]:hover, .submit-row input:hover, a.button:hover {
+  background: #3a5fae; transform: translateY(-1px);
+}
+.button.default, input[type="submit"].default, .submit-row input.default {
+  background: #e7f40e; color: #011a43; border-color: transparent; box-shadow: 0 8px 24px rgba(231, 244, 14, 0.35);
+}
+.button.default:hover, input[type="submit"].default:hover, .submit-row input.default:hover { background: #f4ff55; }
+.submit-row { background: rgba(1, 20, 54, 0.6); border: 1px solid var(--border-color); border-radius: 16px; padding: 14px 16px; }
+.submit-row a.deletelink:link, .submit-row a.deletelink:visited, .deletelink-box a.deletelink {
+  background: rgba(255, 107, 132, 0.18); color: #ffc3cd; border: 1px solid rgba(255, 107, 132, 0.55); border-radius: 12px; padding: 10px 18px; font-weight: 800;
+}
+.submit-row a.deletelink:hover { background: rgba(255, 107, 132, 0.32); color: #fff; }
+.submit-row a.closelink, .submit-row a.closelink:visited { background: #2a4a8a; color: #f3f6ff; border-radius: 12px; }
+.object-tools a:link, .object-tools a:visited {
+  background: #e7f40e; color: #011a43; border-radius: 999px; font-weight: 800; padding: 8px 16px;
+}
+.object-tools a:hover { background: #f4ff55; color: #011a43; }
+
+/* --- Сообщения ------------------------------------------------------------------ */
+ul.messagelist li { border-radius: 14px; margin: 0 0 12px; border: 1px solid var(--border-color); color: #fff; font-weight: 600; }
+ul.messagelist li.success { border-color: rgba(47, 227, 160, 0.55); }
+ul.messagelist li.warning { border-color: rgba(255, 178, 30, 0.6); }
+ul.messagelist li.error { border-color: rgba(255, 107, 132, 0.55); }
+
+/* --- Боковая навигация и вложенные формы ----------------------------------------- */
+#nav-sidebar { background: rgba(1, 20, 54, 0.6); border-right: 1px solid var(--border-color); }
+#nav-sidebar .module th, #nav-sidebar .module td { padding: 8px 12px; }
+.toggle-nav-sidebar { background: rgba(1, 20, 54, 0.8); border-color: var(--border-color); color: var(--body-quiet-color); }
+.inline-group { background: transparent; }
+.inline-group .tabular thead th { background: rgba(1, 20, 54, 0.6); color: var(--body-medium-color); }
+.inline-related h3 { background: rgba(1, 20, 54, 0.6); color: var(--body-medium-color); border-radius: 0; }
+.inline-related.last-related { border-bottom: 0; }
+.add-row a, .inline-group .add-row td { color: #e7f40e; font-weight: 700; }
+.related-widget-wrapper-link { filter: brightness(1.4); }
+.datetimeshortcuts a { color: #e7f40e; }
+.calendarbox, .clockbox { background: #04204f; border: 1px solid var(--border-color); border-radius: 14px; color: #f3f6ff; }
+.calendar caption, .calendarbox h2 { background: rgba(1, 20, 54, 0.8); color: #e7f40e; }
+#footer { padding: 18px 28px; }
+
+/* Мой блок «Готовность к игре» в форме квиза */
+.field-readiness ul { margin: 0; padding-left: 18px; color: #ffc3cd; }
+
+/* Страница входа в админку */
+.login #container { background: transparent; border: 0; width: min(440px, calc(100% - 32px)); margin-top: 8vh; }
+.login #header { background: transparent; border: 0; justify-content: center; }
+.login #content { padding: 28px; background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05)); border: 1px solid var(--border-color); border-radius: 24px; box-shadow: 0 24px 64px rgba(0, 4, 20, 0.45); }
+.login .form-row label { color: var(--body-medium-color); }
+.login .submit-row { background: transparent; border: 0; padding: 14px 0 0; }
+.login .submit-row input { width: 100%; background: #e7f40e; color: #011a43; font-size: 1.05rem; padding: 14px; box-shadow: 0 8px 24px rgba(231, 244, 14, 0.35); }
+
+@media (max-width: 767px) {
+  #header { padding: 10px 14px; }
+  #content { padding: 6px 14px 24px; }
+  div.breadcrumbs { padding: 10px 14px; }
+}

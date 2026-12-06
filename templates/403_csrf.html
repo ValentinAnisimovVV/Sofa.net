@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Sofa.net — запрос не прошёл проверку{% endblock %}
+{% block body_class %}error-page{% endblock %}
+
+{% block content %}
+<main class="error-screen">
+  <div class="card pad error-card">
+    {% include 'partials/wordmark.html' %}
+    <div class="error-code" aria-hidden="true">403</div>
+    <h1>Запрос не прошёл проверку</h1>
+    <p class="muted">Страница устарела или cookie отключены. Вернитесь назад, обновите страницу и повторите действие.</p>
+    <div class="actions">
+      <a class="btn primary" href="{% url 'quiz_list' %}">К моим квизам</a>
+      <a class="btn" href="{% url 'home' %}">На главную</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

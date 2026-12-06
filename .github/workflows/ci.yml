@@ -1,0 +1,44 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test-sqlite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python manage.py check
+      - name: Миграции не отстают от моделей
+        run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test
+
+  test-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sofa
+          POSTGRES_PASSWORD: sofa
+          POSTGRES_DB: sofa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U sofa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://sofa:sofa@localhost:5432/sofa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r requirements.txt "psycopg[binary]"
+      - run: python manage.py test

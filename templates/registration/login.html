@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Sofa.net — вход{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block content %}
+<main class="auth">
+  <form class="card pad" method="post">
+    {% csrf_token %}
+    {% include 'partials/wordmark.html' %}
+    <h1>Вход для ведущих</h1>
+    <p class="muted">Войдите, чтобы запускать игры и управлять ими.</p>
+    {% if form.errors %}
+      <p class="error" role="alert">Неверное имя пользователя или пароль.</p>
+    {% endif %}
+    <label for="id_username" class="sr-only">Имя пользователя</label>
+    <input id="id_username" class="field" type="text" name="username" placeholder="Имя пользователя" autocomplete="username" autofocus required>
+    <label for="id_password" class="sr-only">Пароль</label>
+    <input id="id_password" class="field" type="password" name="password" placeholder="Пароль" autocomplete="current-password" required>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn primary big" type="submit">Войти</button>
+    <a href="{% url 'home' %}" class="muted">← на главную</a>
+  </form>
+</main>
+{% endblock %}

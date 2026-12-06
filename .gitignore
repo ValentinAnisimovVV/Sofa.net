@@ -1,0 +1,17 @@
+# Окружения и секреты
+.venv/
+venv/
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+
+# База данных и загруженные файлы
+db.sqlite3
+db.sqlite3-wal
+db.sqlite3-shm
+media/
+
+# IDE
+.idea/
