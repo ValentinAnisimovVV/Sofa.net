@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Sofa.net — регистрация{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block meta %}{% endblock %}
+
+{% block content %}
+<main class="auth">
+  <form class="card pad" method="post" novalidate>
+    {% csrf_token %}
+    {% include 'partials/wordmark.html' %}
+    <h1>Регистрация</h1>
+    <p class="muted">Создайте аккаунт ведущего: собирайте свои квизы и проводите игры. Гостям регистрация не нужна.</p>
+    {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include 'partials/field.html' %}{% endfor %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn primary big" type="submit">Создать аккаунт</button>
+    <p class="muted fine-print">Нажимая «Создать аккаунт», вы принимаете <a href="{% url 'terms' %}" target="_blank">условия использования</a>
+      и даёте согласие на обработку персональных данных в соответствии с <a href="{% url 'privacy' %}" target="_blank">политикой конфиденциальности</a>.</p>
+    <p class="muted">Уже есть аккаунт? <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Войти</a></p>
+  </form>
+</main>
+{% endblock %}

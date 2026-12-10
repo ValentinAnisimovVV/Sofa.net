@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Sofa.net — {% if is_new %}новый раунд{% else %}{{ round.title }}{% endif %}{% endblock %}
+{% block body_class %}host{% endblock %}
+
+{% block content %}
+<main class="app">
+  {% include 'partials/topbar.html' %}
+
+  <div class="page-head">
+    <div>
+      <p class="h-sm"><a href="{% url 'quiz_edit' quiz.id %}">← {{ quiz.title }}</a></p>
+      <h1>{% if is_new %}Новый раунд{% else %}{{ round.title }}{% endif %}</h1>
+    </div>
+  </div>
+
+  {% include 'partials/messages.html' %}
+  {% if in_play %}<p class="notice warn">Сейчас по этому квизу идёт игра — сохранить изменения можно будет после её завершения.</p>{% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate class="stack">
+    {% csrf_token %}
+
+    <section class="card pad">
+      <h2>Раунд</h2>
+      {% for error in round_form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+      <div class="form-grid">
+        {% with field=round_form.title %}{% include 'partials/field.html' %}{% endwith %}
+        {% with field=round_form.round_type %}{% include 'partials/field.html' %}{% endwith %}
+        {% with field=round_form.time_limit %}{% include 'partials/field.html' %}{% endwith %}
+        {% with field=round_form.points %}{% include 'partials/field.html' %}{% endwith %}
+      </div>
+    </section>
+
+    <section aria-labelledby="questions-title" class="stack">
+      <div class="section-head">
+        <h2 id="questions-title">Вопросы</h2>
+        <p class="muted">Для «Кнопки» правильный ответ необязателен — он подсказка для ведущего.</p>
+      </div>
+      {{ formset.management_form }}
+      {% for error in formset.non_form_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+
+      {% for form in formset %}
+        <fieldset class="card pad q-card{% if form.errors %} has-error{% endif %}">
+          <legend class="sr-only">Вопрос {{ forloop.counter }}</legend>
+          {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+          {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+          <div class="q-card-head">
+            <span class="h-sm">{% if form.instance.pk %}Вопрос {{ forloop.counter }}{% else %}Новый вопрос{% endif %}</span>
+            {% if form.instance.pk %}
+              <label class="q-delete">{{ form.DELETE }} Удалить вопрос</label>
+            {% endif %}
+          </div>
+          {% with field=form.text %}{% include 'partials/field.html' %}{% endwith %}
+          <div class="form-grid">
+            {% with field=form.correct_answer %}{% include 'partials/field.html' %}{% endwith %}
+            {% with field=form.acceptable_answers %}{% include 'partials/field.html' %}{% endwith %}
+          </div>
+          <div class="form-grid small-fields">
+            {% with field=form.image %}{% include 'partials/field.html' %}{% endwith %}
+            {% with field=form.points %}{% include 'partials/field.html' %}{% endwith %}
+            {% with field=form.time_limit %}{% include 'partials/field.html' %}{% endwith %}
+            {% with field=form.ORDER %}{% include 'partials/field.html' %}{% endwith %}
+          </div>
+        </fieldset>
+      {% endfor %}
+    </section>
+
+    <div class="dock">
+      <button class="btn primary" type="submit" {% if in_play %}disabled{% endif %}>Сохранить</button>
+      <button class="btn" type="submit" name="add_more" value="1" {% if in_play %}disabled{% endif %}>Сохранить и добавить вопрос</button>
+      <a class="btn" href="{% url 'quiz_edit' quiz.id %}">Отмена</a>
+    </div>
+  </form>
+</main>
+{% endblock %}

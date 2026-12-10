@@ -28,6 +28,7 @@
             <img src="data:image/png;base64,{{ qr }}" alt="QR-код для входа в игру">
             <div class="code-tiles" aria-label="Код комнаты {{ session.join_code }}">{% for ch in session.join_code %}<span>{{ ch }}</span>{% endfor %}</div>
             <p class="url">{{ join_url }}</p>
+            <button id="btn-copy-link" class="btn small" type="button">🔗 Скопировать ссылку</button>
           </div>
           <div class="lobby-side">
             <h1>{{ session.quiz.title }}</h1>

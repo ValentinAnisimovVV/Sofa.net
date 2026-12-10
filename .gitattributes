@@ -1,0 +1,6 @@
+# Скрипты и конфиги для Linux-сервера — всегда с LF, иначе /bin/sh не запустит их после checkout на Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.template text eol=lf
+*.py text eol=lf

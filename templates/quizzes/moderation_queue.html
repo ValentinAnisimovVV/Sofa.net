@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Sofa.net — модерация{% endblock %}
+{% block body_class %}host{% endblock %}
+
+{% block content %}
+<main class="app">
+  {% include 'partials/topbar.html' %}
+
+  <div class="page-head">
+    <div>
+      <h1>Модерация</h1>
+      <p class="muted">Публичные квизы видны другим ведущим только после одобрения. После {{ reports_to_hide }} жалоб от разных ведущих квиз скрывается до проверки.</p>
+    </div>
+  </div>
+
+  {% include 'partials/messages.html' %}
+
+  <section class="stack" aria-labelledby="pending-title">
+    <h2 id="pending-title">Ждут проверки <span class="count">{{ pending|length }}</span></h2>
+    {% for quiz in pending %}
+      {% include 'partials/moderation_row.html' %}
+    {% empty %}
+      <p class="card empty">Очередь пуста 🎉</p>
+    {% endfor %}
+  </section>
+
+  <section class="stack" aria-labelledby="reported-title" style="margin-top:28px">
+    <h2 id="reported-title">Опубликованные с жалобами <span class="count">{{ reported|length }}</span></h2>
+    {% for quiz in reported %}
+      {% include 'partials/moderation_row.html' %}
+    {% empty %}
+      <p class="muted">Жалоб нет.</p>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}

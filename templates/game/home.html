@@ -2,34 +2,141 @@
 {% load static %}
 {% block title %}Sofa.net — квизы для вечеринок{% endblock %}
 {% block body_class %}home{% endblock %}
+{% block meta %}{% if site_url %}<link rel="canonical" href="{{ site_url }}/">{% endif %}{% endblock %}
 
 {% block content %}
-<main class="app">
-  <section class="hero">
-    <img src="{% static 'brand/logo-dark.png' %}" alt="Sofa.net" width="728" height="491">
-    <p class="lead">Интерактивные квизы для вечеринок: гости играют с телефонов, а вы ведёте игру с дивана.</p>
-    <div class="actions">
-      <a class="btn primary" href="{% url 'quiz_list' %}">Мои квизы</a>
-      <a class="btn" href="/admin/">Админка</a>
-    </div>
-  </section>
+<div class="app wide">
+  <header class="topbar site-nav">
+    {% include 'partials/wordmark.html' %}
+    <nav class="top-actions" aria-label="Навигация">
+      <a class="nav-link" href="#how">Как играть</a>
+      <a class="nav-link" href="#rounds">Раунды</a>
+      {% if user.is_authenticated %}
+        <a class="btn small primary" href="{% url 'quiz_list' %}">Мои квизы</a>
+      {% else %}
+        <a class="btn small" href="{% url 'login' %}">Войти</a>
+      {% endif %}
+    </nav>
+  </header>
 
-  <section class="features" aria-label="Возможности">
-    <div class="card feature">
-      <span class="emoji" aria-hidden="true">⚡</span>
-      <b>Кто быстрее</b>
-      <p>Гигантская кнопка на телефоне. Побеждает тот, кто нажал первым, без споров.</p>
-    </div>
-    <div class="card feature">
-      <span class="emoji" aria-hidden="true">✍️</span>
-      <b>Ответы текстом</b>
-      <p>Ребусы, картинки и эмодзи. Ответы проверяются автоматически, а вы можете поправить решение.</p>
-    </div>
-    <div class="card feature">
-      <span class="emoji" aria-hidden="true">📺</span>
-      <b>Экран для зала</b>
-      <p>QR-код для входа, таймер, таблица очков и пьедестал на проекторе или телевизоре.</p>
-    </div>
-  </section>
-</main>
+  <main>
+    <section class="landing-hero">
+      <div class="landing-copy">
+        <img class="landing-logo" src="{% static 'brand/logo-dark.png' %}" alt="Sofa.net" width="728" height="491">
+        <h1 class="display">Квиз-вечеринка<br><span class="glow-text">прямо с дивана</span></h1>
+        <p class="lead">Гости отвечают с телефонов, очки считаются сами, а на телевизоре — таймер, таблица и пьедестал. Без приложений и регистрации для игроков.</p>
+        <div class="actions start">
+          {% if user.is_authenticated %}
+            <a class="btn primary big-inline" href="{% url 'quiz_create' %}">＋ Создать квиз</a>
+            <a class="btn big-inline" href="{% url 'quiz_list' %}">Мои квизы</a>
+          {% else %}
+            <a class="btn primary big-inline" href="{% url 'signup' %}">Провести квиз бесплатно</a>
+            <a class="btn big-inline" href="#how">Как это работает</a>
+          {% endif %}
+        </div>
+        <ul class="stats" aria-label="Коротко">
+          <li><b>0</b><span>приложений —<br>только браузер</span></li>
+          <li><b>100</b><span>игроков<br>в одной комнате</span></li>
+          <li><b>4</b><span>типа<br>раундов</span></li>
+        </ul>
+      </div>
+
+      <div class="phone" id="join">
+        <div class="phone-notch" aria-hidden="true"></div>
+        <form class="phone-screen" method="get" action="{% url 'join_by_code' %}">
+          <span class="h-sm">Пришли играть?</span>
+          <h2>Введите код комнаты</h2>
+          <p class="muted">Он на экране у ведущего, под QR-кодом.</p>
+          {% include 'partials/messages.html' %}
+          <label for="room-code" class="sr-only">Код комнаты</label>
+          <input id="room-code" class="field code-input" name="code" maxlength="8" placeholder="ABCDE"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+          <button class="btn primary big" type="submit">Войти в игру →</button>
+          <div class="phone-buzz" aria-hidden="true">ЖМИ!</div>
+        </form>
+      </div>
+    </section>
+
+    <section class="block" id="how" aria-labelledby="how-title">
+      <span class="h-sm">Как играть</span>
+      <h2 id="how-title" class="block-title">Три шага до первого вопроса</h2>
+      <ol class="steps">
+        <li class="card step-card">
+          <span class="step-num">1</span>
+          <b>Соберите квиз</b>
+          <p>Раунды, вопросы, картинки и варианты ответов — в редакторе на сайте. Или скопируйте готовый публичный квиз.</p>
+        </li>
+        <li class="card step-card">
+          <span class="step-num">2</span>
+          <b>Покажите QR-код</b>
+          <p>Откройте «Экран для зала» на телевизоре. Гости сканируют код, вводят ник — и уже в лобби.</p>
+        </li>
+        <li class="card step-card">
+          <span class="step-num">3</span>
+          <b>Ведите игру</b>
+          <p>Открывайте вопросы с телефона или ноутбука. Таймер, проверка ответов и очки — автоматически.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="block" id="rounds" aria-labelledby="rounds-title">
+      <span class="h-sm">Раунды</span>
+      <h2 id="rounds-title" class="block-title">Четыре способа поспорить за победу</h2>
+      <div class="rounds-grid">
+        <article class="card round-type" style="--accent: #e7f40e">
+          <span class="emoji" aria-hidden="true">⚡</span>
+          <b>Кнопка</b>
+          <p>Гигантская кнопка на телефоне. Кто нажал первым — тот и отвечает. Без споров «я был раньше».</p>
+        </article>
+        <article class="card round-type" style="--accent: #2fe3a0">
+          <span class="emoji" aria-hidden="true">✍️</span>
+          <b>Синхрон</b>
+          <p>Все пишут ответ одновременно. Проверка сама прощает регистр, «ё» и знаки препинания.</p>
+        </article>
+        <article class="card round-type" style="--accent: #ff6b84">
+          <span class="emoji" aria-hidden="true">🧩</span>
+          <b>Эмодзи-ребус</b>
+          <p>🎄 + 🎅 + 🍊 = ? Угадайте фильм, песню или пословицу по смайликам.</p>
+        </article>
+        <article class="card round-type" style="--accent: #6ea8ff">
+          <span class="emoji" aria-hidden="true">🖼️</span>
+          <b>Где логика?</b>
+          <p>Картинка на весь экран зала — найдите, что их объединяет.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block features" aria-label="Возможности">
+      <div class="card feature">
+        <span class="emoji" aria-hidden="true">📺</span>
+        <b>Экран для зала</b>
+        <p>QR-код, таймер с обратным отсчётом, звуки, таблица очков и пьедестал с конфетти.</p>
+      </div>
+      <div class="card feature">
+        <span class="emoji" aria-hidden="true">🔄</span>
+        <b>Не теряет игроков</b>
+        <p>Перезагрузили страницу или пропал Wi-Fi? Игрок возвращается в игру со всеми очками.</p>
+      </div>
+      <div class="card feature">
+        <span class="emoji" aria-hidden="true">⚖️</span>
+        <b>Последнее слово за вами</b>
+        <p>Любой ответ можно засчитать или отменить вручную — очки пересчитаются сразу.</p>
+      </div>
+    </section>
+
+    <section class="card cta-band">
+      <div>
+        <h2>Следующая вечеринка будет с квизом</h2>
+        <p class="muted">Создайте первый квиз за пять минут.</p>
+      </div>
+      {% if user.is_authenticated %}
+        <a class="btn primary big-inline" href="{% url 'quiz_create' %}">Создать квиз</a>
+      {% else %}
+        <a class="btn primary big-inline" href="{% url 'signup' %}">Создать аккаунт</a>
+      {% endif %}
+    </section>
+  </main>
+
+  {% include 'partials/footer.html' %}
+</div>
 {% endblock %}

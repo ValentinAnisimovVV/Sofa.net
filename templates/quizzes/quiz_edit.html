@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Sofa.net — {{ quiz.title }}{% endblock %}
+{% block body_class %}host{% endblock %}
+
+{% block content %}
+<main class="app">
+  {% include 'partials/topbar.html' %}
+
+  <div class="page-head">
+    <div>
+      <p class="h-sm">Редактор квиза</p>
+      <h1>{{ quiz.title }}</h1>
+    </div>
+    <form method="post" action="{% url 'create_session' %}">
+      {% csrf_token %}
+      <input type="hidden" name="quiz_id" value="{{ quiz.id }}">
+      <button class="btn primary" type="submit" {% if problems %}disabled title="Сначала исправьте замечания"{% endif %}>▶ Запустить игру</button>
+    </form>
+  </div>
+
+  {% include 'partials/messages.html' %}
+  {% if in_play %}<p class="notice warn">Сейчас по этому квизу идёт игра — менять его можно будет после её завершения.</p>{% endif %}
+
+  <div class="editor">
+    <section class="editor-main" aria-labelledby="rounds-title">
+      <div class="section-head">
+        <h2 id="rounds-title">Раунды</h2>
+        {% if can_add_round and not in_play %}<a class="btn small primary" href="{% url 'round_create' quiz.id %}">＋ Добавить раунд</a>{% endif %}
+      </div>
+
+      {% for round in rounds %}
+        <article class="card round-card">
+          <div class="round-head">
+            <span class="round-num">{{ forloop.counter }}</span>
+            <div class="round-title">
+              <h3>{{ round.title }}</h3>
+              <div class="meta">
+                <span class="tag lime">{{ round.get_round_type_display }}</span>
+                <span class="tag">{{ round.time_limit }} сек</span>
+                <span class="tag">{{ round.points }} очков</span>
+                <span class="tag">вопросов: {{ round.questions_total }}</span>
+              </div>
+            </div>
+            <div class="round-tools">
+              {% if not in_play %}
+                <form method="post" action="{% url 'round_move' round.id %}">
+                  {% csrf_token %}
+                  <button class="btn small" name="direction" value="up" type="submit" aria-label="Выше" {% if forloop.first %}disabled{% endif %}>↑</button>
+                  <button class="btn small" name="direction" value="down" type="submit" aria-label="Ниже" {% if forloop.last %}disabled{% endif %}>↓</button>
+                </form>
+              {% endif %}
+              <a class="btn small" href="{% url 'round_edit' round.id %}">Изменить</a>
+              {% if not in_play %}<a class="btn small bad" href="{% url 'round_delete' round.id %}" aria-label="Удалить раунд «{{ round.title }}»">✕</a>{% endif %}
+            </div>
+          </div>
+          {% if round.questions.all %}
+            <ol class="q-list">
+              {% for question in round.questions.all %}
+                <li>
+                  <span class="q-line">{% if question.image %}🖼 {% endif %}{{ question.text|truncatechars:90 }}</span>
+                  {% if question.correct_answer %}<span class="q-ans">{{ question.correct_answer|truncatechars:40 }}</span>{% endif %}
+                </li>
+              {% endfor %}
+            </ol>
+          {% else %}
+            <p class="muted">Вопросов пока нет — <a href="{% url 'round_edit' round.id %}">добавьте</a>.</p>
+          {% endif %}
+        </article>
+      {% empty %}
+        <div class="card empty">
+          <p>В квизе ещё нет раундов.</p>
+          {% if not in_play %}<p style="margin-top:14px"><a class="btn primary" href="{% url 'round_create' quiz.id %}">Добавить первый раунд</a></p>{% endif %}
+        </div>
+      {% endfor %}
+    </section>
+
+    <aside class="editor-side">
+      <div class="card pad">
+        <h2>Готовность</h2>
+        {% if problems %}
+          <ul class="problems">{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+        {% else %}
+          <p class="ready">✔ Всё в порядке — квиз можно запускать</p>
+        {% endif %}
+      </div>
+
+      {% if quiz.is_public %}
+        <div class="card pad stack">
+          <h2>Публикация {% include 'partials/moderation_tag.html' %}</h2>
+          {% if quiz.moderation == 'approved' %}
+            <p class="note">Квиз виден другим ведущим. Любая правка отправит его на повторную проверку.</p>
+          {% elif quiz.moderation == 'rejected' %}
+            <p class="note">Другие ведущие его не видят. Исправьте квиз — после правки он снова уйдёт на проверку.</p>
+          {% else %}
+            <p class="note">Модератор проверит квиз, и после одобрения его увидят другие ведущие. Вы можете запускать его уже сейчас.</p>
+          {% endif %}
+          {% if quiz.moderation_note and quiz.moderation != 'pending' %}
+            <blockquote class="mod-note">{{ quiz.moderation_note|linebreaksbr }}</blockquote>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <form class="card pad stack" method="post" novalidate>
+        {% csrf_token %}
+        <h2>Настройки квиза</h2>
+        {% for field in form %}{% include 'partials/field.html' %}{% endfor %}
+        <button class="btn primary" type="submit">Сохранить</button>
+      </form>
+
+      {% if not in_play %}
+        <p><a class="muted danger-link" href="{% url 'quiz_delete' quiz.id %}">Удалить квиз</a></p>
+      {% endif %}
+    </aside>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Sofa.net — проверка «{{ quiz.title }}»{% endblock %}
+{% block body_class %}host{% endblock %}
+
+{% block content %}
+<main class="app">
+  {% include 'partials/topbar.html' %}
+
+  <div class="page-head">
+    <div>
+      <p class="h-sm"><a href="{% url 'moderation_queue' %}">← Модерация</a></p>
+      <h1>{{ quiz.title }}</h1>
+      <div class="meta" style="margin-top:10px">
+        <span class="tag">автор: {{ quiz.author.username }}</span>
+        {% include 'partials/moderation_tag.html' %}
+        {% if not quiz.is_public %}<span class="tag">автор сделал квиз приватным</span>{% endif %}
+        {% if quiz.moderated_by %}<span class="tag">последнее решение: {{ quiz.moderated_by.username }}, {{ quiz.moderated_at|date:"d.m.Y H:i" }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% include 'partials/messages.html' %}
+
+  <div class="editor">
+    <section class="editor-main">
+      {% if quiz.description %}<div class="card pad"><p class="note">{{ quiz.description|linebreaksbr }}</p></div>{% endif %}
+
+      {% for round in rounds %}
+        <article class="card round-card">
+          <div class="round-head">
+            <span class="round-num">{{ forloop.counter }}</span>
+            <div class="round-title">
+              <h3>{{ round.title }}</h3>
+              <div class="meta"><span class="tag lime">{{ round.get_round_type_display }}</span></div>
+            </div>
+          </div>
+          <ol class="review-list">
+            {% for question in round.questions.all %}
+              <li>
+                <p class="q-line">{{ question.text|linebreaksbr }}</p>
+                {% if question.image %}<img class="review-img" src="{{ question.image.url }}" alt="Картинка к вопросу {{ forloop.counter }}" loading="lazy">{% endif %}
+                {% if question.correct_answer %}<p><span class="q-ans">{{ question.correct_answer }}</span></p>{% endif %}
+                {% if question.acceptable_answers %}<p class="muted">Также: {{ question.acceptable_answers|join:", " }}</p>{% endif %}
+              </li>
+            {% empty %}
+              <li class="muted">Вопросов нет.</li>
+            {% endfor %}
+          </ol>
+        </article>
+      {% empty %}
+        <p class="card empty">В квизе нет раундов.</p>
+      {% endfor %}
+    </section>
+
+    <aside class="editor-side">
+      <form class="card pad stack" method="post" novalidate>
+        {% csrf_token %}
+        <h2>Решение</h2>
+        {{ form.fingerprint }}
+        {% with field=form.note %}{% include 'partials/field.html' %}{% endwith %}
+        <div class="form-actions">
+          <button class="btn ok" type="submit" name="action" value="approve">✔ Одобрить</button>
+          <button class="btn bad" type="submit" name="action" value="reject">✘ Отклонить</button>
+        </div>
+        <p class="muted">Решение закроет все жалобы. Автору придёт письмо, если у него указана почта.</p>
+      </form>
+
+      <div class="card pad stack">
+        <h2>Жалобы <span class="count">{{ reports|length }}</span></h2>
+        {% for report in reports %}
+          <div class="report{% if report.resolved %} resolved{% endif %}">
+            <b>{{ report.get_reason_display }}</b>
+            {% if report.comment %}<p>{{ report.comment }}</p>{% endif %}
+            <small class="muted">{{ report.reporter.username }} · {{ report.created_at|date:"d.m.Y H:i" }}{% if report.resolved %} · рассмотрена{% endif %}</small>
+          </div>
+        {% empty %}
+          <p class="muted">Жалоб нет.</p>
+        {% endfor %}
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

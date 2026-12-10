@@ -247,6 +247,78 @@ class AccessAndPagesTests(TestCase):
         self.assertContains(response, 'id="finished"')  # итоги игрока
 
 
+class JoinByCodeTests(TestCase):
+    """Форма «Код комнаты» на главной."""
+
+    def setUp(self):
+        from . import views
+        views.JOIN_FAIL_LIMITER._events.clear()
+        self.host = User.objects.create_user('host', password='x')
+        self.quiz, _, _ = make_quiz(self.host)
+        self.session = services.create_session(self.quiz, self.host)
+
+    def test_home_has_join_form(self):
+        response = self.client.get('/')
+        self.assertContains(response, 'action="/join/"')
+        self.assertContains(response, 'name="code"')
+
+    def test_known_code_redirects_to_player_page(self):
+        code = f' {self.session.join_code.lower()} '
+        response = self.client.get('/join/', {'code': code})
+        self.assertRedirects(response, f'/join/{self.session.join_code}/')
+
+    def test_unknown_code_returns_home_with_message(self):
+        response = self.client.get('/join/', {'code': 'ZZZZZ'}, follow=True)
+        self.assertContains(response, 'Игра с кодом ZZZZZ не найдена')
+
+    def test_empty_code_goes_home(self):
+        self.assertRedirects(self.client.get('/join/'), '/')
+
+    def test_guessing_codes_is_rate_limited(self):
+        for _ in range(11):
+            self.client.get('/join/', {'code': 'ZZZZZ'})
+        response = self.client.get('/join/', {'code': self.session.join_code}, follow=True)
+        self.assertContains(response, 'Слишком много попыток')
+
+
+class LaunchReadinessTests(TestCase):
+    """Публичные страницы для запуска: юридические, SEO и файлы деплоя."""
+
+    def test_legal_pages_render_and_are_linked_from_home_and_signup(self):
+        for url, title in (('/privacy/', 'Политика конфиденциальности'), ('/terms/', 'Условия использования')):
+            self.assertContains(self.client.get(url), title)
+        for page in ('/', '/accounts/signup/'):
+            html = self.client.get(page).content.decode()
+            self.assertIn('/privacy/', html, page)
+            self.assertIn('/terms/', html, page)
+
+    @override_settings(PUBLIC_BASE_URL='https://sofa.example')
+    def test_robots_and_sitemap(self):
+        robots = self.client.get('/robots.txt')
+        self.assertEqual(robots['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertContains(robots, 'Sitemap: https://sofa.example/sitemap.xml')
+        self.assertContains(robots, 'Disallow: /')
+        self.assertContains(self.client.get('/sitemap.xml'), '<loc>https://sofa.example/</loc>')
+
+    def test_private_pages_are_not_indexed_but_home_is(self):
+        self.assertNotContains(self.client.get('/'), 'noindex')
+        self.assertContains(self.client.get('/accounts/login/'), 'noindex')
+
+    def test_deploy_files_exist(self):
+        root = Path(settings.BASE_DIR)
+        for name in ('Dockerfile', 'docker-compose.yml', '.dockerignore', '.env.production.example',
+                     'deploy/entrypoint.sh', 'deploy/healthcheck.py',
+                     'deploy/nginx/templates/default.conf.template',
+                     'deploy/nginx/templates/sofa-proxy.inc.template'):
+            self.assertTrue((root / name).is_file(), name)
+        nginx = (root / 'deploy/nginx/templates/default.conf.template').read_text(encoding='utf-8')
+        self.assertIn('location /ws/', nginx)
+        self.assertIn('proxy_set_header Upgrade $http_upgrade', nginx)
+        # X-Forwarded-For перезаписывается, иначе клиент подделает IP и обойдёт лимиты.
+        self.assertNotIn('$proxy_add_x_forwarded_for', nginx)
+        self.assertIn('--proxy-headers', (root / 'Dockerfile').read_text(encoding='utf-8'))
+
+
 class SiteDesignTests(TestCase):
     """Все страницы сайта (включая админку и страницы ошибок) оформлены в едином стиле."""
 

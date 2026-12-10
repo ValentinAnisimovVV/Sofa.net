@@ -1,0 +1,1 @@
+{% if quiz.moderation == 'approved' %}<span class="tag ok">опубликован</span>{% elif quiz.moderation == 'rejected' %}<span class="tag bad">не прошёл проверку</span>{% else %}<span class="tag warn">на проверке</span>{% endif %}

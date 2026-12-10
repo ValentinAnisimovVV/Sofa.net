@@ -1,0 +1,134 @@
+# Sofa.net — боевой запуск на одном сервере.
+# Перед первым запуском: cp .env.production.example .env  и заполните (см. DEPLOY.md).
+#
+#   docker compose build
+#   ./deploy/init-letsencrypt.sh      # один раз: HTTPS-сертификат
+#   docker compose up -d
+#
+# Наружу открыт только nginx (80/443). Приложение, база и Redis — во внутренней сети.
+
+name: sofa
+
+x-app: &app
+  build: .
+  image: sofa-net:latest
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DJANGO_DEBUG: "0"
+    DJANGO_BEHIND_PROXY: "1"
+    DATABASE_URL: postgres://${POSTGRES_USER:-sofa}:${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}@db:5432/${POSTGRES_DB:-sofa}
+    REDIS_URL: redis://redis:6379/0
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  web:
+    <<: *app
+    volumes:
+      - static:/app/staticfiles
+      - media:/app/media
+      - logs:/app/logs
+    # Один экземпляр: таймеры вопросов и лимиты по IP живут в памяти процесса.
+    # Не масштабируйте через --scale, пока таймеры не вынесены в отдельный воркер.
+
+  # Раз в сутки удаляет завершённые и брошенные игры.
+  cleanup:
+    <<: *app
+    command: >
+      sh -c 'while :; do
+               python manage.py cleanup_sessions --finished-days 7 --stale-hours 24;
+               sleep 86400;
+             done'
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_BEHIND_PROXY: "1"
+      DATABASE_URL: postgres://${POSTGRES_USER:-sofa}:${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}@db:5432/${POSTGRES_DB:-sofa}
+      REDIS_URL: redis://redis:6379/0
+      SKIP_MIGRATE: "1"
+      SKIP_COLLECTSTATIC: "1"
+    healthcheck:
+      disable: true
+    depends_on:
+      web:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sofa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+      POSTGRES_DB: ${POSTGRES_DB:-sofa}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sofa} -d ${POSTGRES_DB:-sofa}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?задайте DOMAIN в .env}
+      # Подставлять в шаблон только DOMAIN, не трогая переменные nginx ($host и т. п.).
+      NGINX_ENVSUBST_FILTER: "^DOMAIN$$"
+    volumes:
+      - ./deploy/nginx/templates:/etc/nginx/templates:ro
+      - static:/srv/static:ro
+      - media:/srv/media:ro
+      - ./deploy/certbot/conf:/etc/letsencrypt:ro
+      - ./deploy/certbot/www:/var/www/certbot:ro
+    # Перечитываем конфиг каждые 6 часов, чтобы подхватить обновлённый сертификат.
+    command: >
+      sh -c 'while :; do sleep 6h; nginx -s reload; done &
+             exec /docker-entrypoint.sh nginx -g "daemon off;"'
+    depends_on:
+      web:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  # Продление сертификата Let's Encrypt (проверка дважды в сутки).
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    volumes:
+      - ./deploy/certbot/conf:/etc/letsencrypt
+      - ./deploy/certbot/www:/var/www/certbot
+    entrypoint: >
+      sh -c 'trap exit TERM; while :; do
+               certbot renew --quiet --webroot -w /var/www/certbot;
+               sleep 12h & wait $${!};
+             done'
+
+volumes:
+  pgdata:
+  static:
+  media:
+  logs:

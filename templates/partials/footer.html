@@ -1,0 +1,10 @@
+<footer class="site-footer">
+  {% include 'partials/wordmark.html' %}
+  <nav class="footer-links" aria-label="Информация">
+    <a href="{% url 'terms' %}">Условия</a>
+    <a href="{% url 'privacy' %}">Конфиденциальность</a>
+    {% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% endif %}
+    {% if not user.is_authenticated %}<a href="{% url 'login' %}">Вход для ведущих</a>{% endif %}
+  </nav>
+  <span class="muted">© {% now "Y" %} Sofa.net</span>
+</footer>

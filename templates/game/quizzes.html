@@ -4,50 +4,57 @@
 
 {% block content %}
 <main class="app">
-  <header class="topbar">
-    {% include 'partials/wordmark.html' %}
-    <form class="top-actions" method="post" action="{% url 'logout' %}">
-      {% csrf_token %}
-      <span class="muted">{{ user.username }}</span>
-      <button class="btn small" type="submit">Выйти</button>
-    </form>
-  </header>
+  {% include 'partials/topbar.html' %}
 
-  <h1>Мои квизы</h1>
-  <p class="muted" style="margin:8px 0 22px">Выберите квиз, чтобы создать игру. Вы откроете пульт ведущего, а гости подключатся по QR-коду.</p>
+  <div class="page-head">
+    <div>
+      <h1>Мои квизы</h1>
+      <p class="muted">Выберите квиз, чтобы создать игру. Вы откроете пульт ведущего, а гости подключатся по QR-коду.</p>
+    </div>
+    <a class="btn primary" href="{% url 'quiz_create' %}">＋ Новый квиз</a>
+  </div>
 
-  {% if messages %}
-    <ul class="messages" role="alert">
-      {% for message in messages %}<li>{{ message }}</li>{% endfor %}
-    </ul>
-  {% endif %}
+  {% include 'partials/messages.html' %}
 
   <div class="quiz-grid">
     {% for item in items %}
+      {% with quiz=item.quiz mine=item.mine %}
       <article class="card quiz-card">
         <div>
-          <h2>{{ item.quiz.title }}</h2>
+          <h2>{{ quiz.title }}</h2>
           <div class="meta">
-            <span class="tag lime">вопросов: {{ item.quiz.questions_total }}</span>
-            {% if item.quiz.author_id != user.id %}<span class="tag">публичный · {{ item.quiz.author.username }}</span>{% endif %}
+            <span class="tag lime">вопросов: {{ quiz.questions_total }}</span>
+            {% if not mine %}<span class="tag">публичный · {{ quiz.author.username }}</span>{% elif quiz.is_public %}{% include 'partials/moderation_tag.html' %}{% endif %}
           </div>
-          {% if item.quiz.description %}<p class="muted" style="margin-top:10px">{{ item.quiz.description }}</p>{% endif %}
+          {% if quiz.description %}<p class="muted" style="margin-top:10px">{{ quiz.description }}</p>{% endif %}
           {% if item.problems %}
             <ul class="problems">
               {% for problem in item.problems %}<li>{{ problem }}</li>{% endfor %}
             </ul>
           {% endif %}
         </div>
-        <form method="post" action="{% url 'create_session' %}">
-          {% csrf_token %}
-          <input type="hidden" name="quiz_id" value="{{ item.quiz.id }}">
-          <button class="btn primary big" type="submit" {% if item.problems %}disabled title="Исправьте замечания в админке"{% endif %}>Запустить игру</button>
-        </form>
+        <div class="card-actions">
+          <form method="post" action="{% url 'create_session' %}">
+            {% csrf_token %}
+            <input type="hidden" name="quiz_id" value="{{ quiz.id }}">
+            <button class="btn primary big" type="submit" {% if item.problems %}disabled title="Исправьте замечания в редакторе"{% endif %}>Запустить игру</button>
+          </form>
+          {% if mine %}
+            <a class="btn" href="{% url 'quiz_edit' quiz.id %}">Редактировать</a>
+          {% else %}
+            <form method="post" action="{% url 'quiz_copy' quiz.id %}">
+              {% csrf_token %}
+              <button class="btn" type="submit">Скопировать себе</button>
+            </form>
+            <a class="muted danger-link report-link" href="{% url 'quiz_report' quiz.id %}">Пожаловаться</a>
+          {% endif %}
+        </div>
       </article>
+      {% endwith %}
     {% empty %}
       <div class="card empty" style="grid-column: 1 / -1">
         <p>Квизов пока нет.</p>
-        <p>Создайте их в <a href="/admin/">админке</a> (нужен доступ staff).</p>
+        <p style="margin-top:14px"><a class="btn primary" href="{% url 'quiz_create' %}">Создать первый квиз</a></p>
       </div>
     {% endfor %}
   </div>

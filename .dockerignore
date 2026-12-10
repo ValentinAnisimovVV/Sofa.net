@@ -1,0 +1,16 @@
+.git
+.github
+.idea
+.venv
+venv
+__pycache__
+*.py[cod]
+.env
+.env.*
+!.env.example
+db.sqlite3*
+media
+staticfiles
+logs
+deploy/certbot
+*.log

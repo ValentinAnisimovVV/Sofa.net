@@ -18,6 +18,7 @@
   var ROUND_LABEL = { buzzer: 'кнопка', sync: 'синхрон', emoji: 'эмодзи-ребус', media: 'по картинке' };
 
   S.bindSoundToggle($('sound-toggle'));
+  S.bindFullscreen($('fullscreen-toggle'));
 
   S.connect({
     path: cfg.wsPath,

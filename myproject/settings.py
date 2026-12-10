@@ -59,6 +59,15 @@ if not DEBUG and not ALLOWED_HOSTS:
 
 PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL', '').rstrip('/')
 
+# Для страниц «Политика конфиденциальности» и «Условия»: кто оператор данных и куда писать.
+CONTACT_EMAIL = os.environ.get('CONTACT_EMAIL', '')
+LEGAL_ENTITY = os.environ.get('LEGAL_ENTITY', '')
+
+# Откуда принимаются формы (POST) при работе по HTTPS через прокси. По умолчанию — PUBLIC_BASE_URL.
+CSRF_TRUSTED_ORIGINS = _env_list('DJANGO_CSRF_TRUSTED_ORIGINS') or (
+    [PUBLIC_BASE_URL] if PUBLIC_BASE_URL.startswith(('http://', 'https://')) else []
+)
+
 
 # Application definition
 
@@ -71,6 +80,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'channels',
+    'accounts',
     'quizzes',
     'game',
 ]
@@ -97,6 +107,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'quizzes.moderation.moderation_context',
+                'myproject.context_processors.site',
             ],
         },
     },
@@ -140,6 +152,9 @@ def _database_from_url(url):
 
 if os.environ.get('DATABASE_URL'):
     DATABASES = {'default': _database_from_url(os.environ['DATABASE_URL'])}
+    # Держим соединение между запросами и проверяем его перед использованием.
+    DATABASES['default']['CONN_MAX_AGE'] = _env_int('DATABASE_CONN_MAX_AGE', 60)
+    DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 else:
     DATABASES = {
         'default': {
@@ -195,9 +210,22 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
+# Сюда `collectstatic` собирает файлы для nginx (в Docker — общий том).
+STATIC_ROOT = os.environ.get('DJANGO_STATIC_ROOT') or BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = os.environ.get('DJANGO_MEDIA_ROOT') or BASE_DIR / 'media'
+
+if not DEBUG:
+    # В именах файлов — хеш содержимого: браузеры кешируют статику надолго и сразу видят новую версию.
+    STORAGES = {
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'},
+    }
+
+# Загрузка: картинка вопроса до 5 МБ, а в форме раунда может быть несколько картинок.
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 3000
+FILE_UPLOAD_PERMISSIONS = 0o644
 
 
 # Авторизация ведущего
@@ -206,14 +234,67 @@ LOGIN_REDIRECT_URL = '/quizzes/'
 LOGOUT_REDIRECT_URL = '/'
 
 
+# Почта (восстановление пароля). Без EMAIL_HOST письма печатаются в консоль сервера.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+if EMAIL_HOST:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_PORT = _env_int('EMAIL_PORT', 587)
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+    EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', '0') == '1'      # порт 465
+    EMAIL_USE_TLS = not EMAIL_USE_SSL and os.environ.get('EMAIL_USE_TLS', '1') == '1'  # порт 587
+    EMAIL_TIMEOUT = 10
+elif DEBUG:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+else:
+    raise ImproperlyConfigured('Задайте EMAIL_HOST при DJANGO_DEBUG=0 — без почты не работает восстановление пароля')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Sofa.net <noreply@localhost>')
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # ссылка из письма действует сутки
+
+
+# Мониторинг ошибок (см. myproject/monitoring.py)
+from myproject.monitoring import build_logging, init_sentry  # noqa: E402
+
+# Кому писать о 500-х ошибках: DJANGO_ADMINS=admin@example.com,second@example.com
+ADMINS = [('Admin', email) for email in _env_list('DJANGO_ADMINS')]
+SERVER_EMAIL = os.environ.get('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
+LOGGING = build_logging(
+    log_dir=os.environ.get('LOG_DIR', ''),
+    admins=bool(ADMINS),
+    debug=DEBUG,
+)
+
+SENTRY_DSN = os.environ.get('SENTRY_DSN', '')
+if SENTRY_DSN:
+    try:
+        _traces_rate = float(os.environ.get('SENTRY_TRACES_SAMPLE_RATE', '0'))
+    except ValueError:
+        raise ImproperlyConfigured('SENTRY_TRACES_SAMPLE_RATE должно быть числом от 0 до 1')
+    init_sentry(
+        SENTRY_DSN,
+        environment=os.environ.get('SENTRY_ENVIRONMENT') or ('development' if DEBUG else 'production'),
+        release=os.environ.get('SENTRY_RELEASE', ''),
+        traces_sample_rate=_traces_rate,
+    )
+
+
 # Защита при работе по HTTPS (DJANGO_HTTPS=1)
 if os.environ.get('DJANGO_HTTPS', '0') == '1':
     SECURE_SSL_REDIRECT = True
+    # Проверка доступности изнутри Docker идёт по http — её не перенаправляем.
+    SECURE_REDIRECT_EXEMPT = [r'^healthz/$']
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = _env_int('DJANGO_HSTS_SECONDS', 3600)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = os.environ.get('DJANGO_HSTS_SUBDOMAINS', '0') == '1'
+    SECURE_HSTS_PRELOAD = os.environ.get('DJANGO_HSTS_PRELOAD', '0') == '1'
     if os.environ.get('DJANGO_BEHIND_PROXY', '0') == '1':
         SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30          # ведущий остаётся в аккаунте 30 дней
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
 
 
 # Лимиты игры и защита WebSocket от флуда

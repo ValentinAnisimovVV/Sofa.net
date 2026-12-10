@@ -51,12 +51,16 @@
         S.toast(msg.message);
       }
     } else if (msg.type === 'kicked') {
+      // Сервер закроет это соединение. Показываем форму входа: можно вернуться с новым ником.
       kicked = true;
       me = null;
       pending = null;
+      state = null;
+      myAnswerText = myAnswerQuestion = lastQuestionId = null;
+      celebrated = false;
       forget();
       conn.stop();
-      S.setConn($('conn'), 'вас удалили из игры');
+      $('join-error').textContent = 'Ведущий удалил вас из игры';
       S.toast('Ведущий удалил вас из игры');
       render();
     }
@@ -224,7 +228,8 @@
     }
   }
 
-  $('btn-join').onclick = function () {
+  $('join').onsubmit = function (e) {
+    e.preventDefault();
     var nickname = $('nickname').value.trim();
     if (!nickname) {
       $('join-error').textContent = 'Введите ник';
@@ -232,10 +237,13 @@
     }
     $('join-error').textContent = '';
     pending = { nickname: nickname, token: null };
+    if (kicked) {
+      // После удаления старое соединение закрыто: подключаемся заново, вход уйдёт в onOpen.
+      kicked = false;
+      openConnection();
+      return;
+    }
     conn.send('join', pending);
-  };
-  $('nickname').onkeydown = function (e) {
-    if (e.key === 'Enter') $('btn-join').click();
   };
 
   $('buzz').onclick = function (e) {
@@ -261,19 +269,22 @@
     $('nickname').value = saved.nickname;
   }
 
-  conn = S.connect({
-    path: cfg.wsPath,
-    onStatus: function (text) { S.setConn($('conn'), text); },
-    onOpen: function (send) {
-      if (pending && !kicked) send('join', pending);
-    },
-    onMessage: onMessage,
-    onFatal: function (code, text) {
-      $('join-error').textContent = text;
-      S.toast(text);
-    }
-  });
+  function openConnection() {
+    conn = S.connect({
+      path: cfg.wsPath,
+      onStatus: function (text) { S.setConn($('conn'), text); },
+      onOpen: function (send) {
+        if (pending && !kicked) send('join', pending);
+      },
+      onMessage: onMessage,
+      onFatal: function (code, text) {
+        $('join-error').textContent = text;
+        S.toast(text);
+      }
+    });
+  }
 
+  openConnection();
   render();
   setInterval(function () { S.showTimer($('timer'), clock, state); }, 100);
 })();

@@ -1,0 +1,12 @@
+<a class="card mod-row" href="{% url 'moderation_review' quiz.id %}">
+  <div>
+    <b>{{ quiz.title }}</b>
+    <div class="meta">
+      <span class="tag">{{ quiz.author.username }}</span>
+      <span class="tag">вопросов: {{ quiz.questions_total }}</span>
+      {% if not quiz.is_public %}<span class="tag">уже не публичный</span>{% endif %}
+      {% if quiz.open_reports %}<span class="tag bad">жалоб: {{ quiz.open_reports }}</span>{% endif %}
+    </div>
+  </div>
+  <span class="btn small">Проверить →</span>
+</a>

@@ -1,0 +1,11 @@
+<header class="topbar">
+  {% include 'partials/wordmark.html' %}
+  <form class="top-actions" method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <a class="btn small" href="{% url 'quiz_list' %}">Мои квизы</a>
+    {% if is_moderator %}<a class="btn small" href="{% url 'moderation_queue' %}">Модерация{% if moderation_count %} <span class="badge">{{ moderation_count }}</span>{% endif %}</a>{% endif %}
+    {% if user.is_staff %}<a class="btn small" href="/admin/">Админка</a>{% endif %}
+    <span class="muted">{{ user.username }}</span>
+    <button class="btn small" type="submit">Выйти</button>
+  </form>
+</header>

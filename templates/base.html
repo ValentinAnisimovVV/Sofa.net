@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#011a43">
   <title>{% block title %}Sofa.net{% endblock %}</title>
+  <meta name="description" content="{% block description %}Интерактивные квизы для вечеринок: гости отвечают с телефонов, очки считаются сами, на экране — таймер, таблица и пьедестал.{% endblock %}">
+  {% block meta %}<meta name="robots" content="noindex">{% endblock %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sofa.net">
+  <meta property="og:title" content="{% block og_title %}Sofa.net — квизы для вечеринок{% endblock %}">
+  <meta property="og:description" content="Гости играют с телефонов, а вы ведёте игру с дивана. Без приложений.">
+  {% if site_url %}<meta property="og:image" content="{{ site_url }}{% static 'brand/logo-light.png' %}">{% endif %}
+  <meta property="og:locale" content="ru_RU">
   <link rel="icon" type="image/svg+xml" href="{% static 'brand/favicon.svg' %}">
   <link rel="stylesheet" href="{% static 'game/game.css' %}">
 </head>

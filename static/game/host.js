@@ -154,6 +154,7 @@
     });
   }
 
+  S.bindCopy($('btn-copy-link'), cfg.joinUrl);
   $('btn-start').onclick = function () { send('start_game'); };
   $('btn-next').onclick = function () { send('open_question'); };
   $('btn-reveal').onclick = function () { send('reveal'); };

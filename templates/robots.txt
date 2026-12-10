@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /$
+Allow: /privacy/
+Allow: /terms/
+Allow: /accounts/signup/
+Allow: /static/
+Disallow: /
+{% if site_url %}
+Sitemap: {{ site_url }}/sitemap.xml{% endif %}

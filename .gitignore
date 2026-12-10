@@ -12,6 +12,14 @@ db.sqlite3
 db.sqlite3-wal
 db.sqlite3-shm
 media/
+staticfiles/
+
+# Секреты боевого сервера
+.env.production
+deploy/certbot/
 
 # IDE
 .idea/
+
+# Журналы
+logs/

@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Sofa.net — удаление{% endblock %}
+{% block body_class %}host{% endblock %}
+
+{% block content %}
+<main class="app">
+  {% include 'partials/topbar.html' %}
+  <form class="card pad editor-card stack" method="post">
+    {% csrf_token %}
+    <h1>{{ title }}</h1>
+    <p class="note">{{ details }}</p>
+    <div class="form-actions">
+      <button class="btn bad" type="submit">Да, удалить</button>
+      <a class="btn" href="{{ cancel_url }}">Отмена</a>
+    </div>
+  </form>
+</main>
+{% endblock %}

@@ -1,9 +1,18 @@
 from django import forms
 from django.contrib import admin
 from django.db import models
+from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
-from .models import Question, Quiz, Round
+from .models import Question, Quiz, QuizReport, Round
+
+
+@admin.register(QuizReport)
+class QuizReportAdmin(admin.ModelAdmin):
+    list_display = ('quiz', 'reason', 'reporter', 'created_at', 'resolved')
+    list_filter = ('resolved', 'reason')
+    search_fields = ('quiz__title', 'comment')
+    raw_id_fields = ('quiz', 'reporter')
 
 
 class QuestionInLine(admin.StackedInline):
@@ -31,11 +40,28 @@ class RoundInLine(admin.StackedInline):
 
 @admin.register(Quiz)
 class QuizAdmin(admin.ModelAdmin):
-    list_display = ('title', 'author', 'is_public', 'created_at')
-    list_filter = ('is_public', 'created_at')
+    list_display = ('title', 'author', 'is_public', 'moderation', 'created_at')
+    list_filter = ('is_public', 'moderation', 'created_at')
     search_fields = ('title', 'description')
-    readonly_fields = ('readiness',)
+    readonly_fields = ('readiness', 'moderated_at', 'moderated_by')
     inlines = [RoundInLine]
+    actions = ['approve', 'reject_hide']
+
+    @admin.action(description='Одобрить (опубликовать) выбранные квизы', permissions=['moderate'])
+    def approve(self, request, queryset):
+        self._decide(request, queryset, Quiz.Moderation.APPROVED)
+
+    @admin.action(description='Отклонить (скрыть) выбранные квизы', permissions=['moderate'])
+    def reject_hide(self, request, queryset):
+        self._decide(request, queryset, Quiz.Moderation.REJECTED)
+
+    def _decide(self, request, queryset, status):
+        count = queryset.update(moderation=status, moderated_at=timezone.now(), moderated_by=request.user)
+        QuizReport.objects.filter(quiz__in=queryset, resolved=False).update(resolved=True)
+        self.message_user(request, f'Готово: {count}. Для отзыва автору используйте страницу /moderation/.')
+
+    def has_moderate_permission(self, request):
+        return request.user.has_perm('quizzes.moderate_quiz')
 
     def get_changeform_initial_data(self, request):
         initial = super().get_changeform_initial_data(request)

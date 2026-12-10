@@ -81,7 +81,11 @@ window.Sofa = (function () {
         opts.onStatus('в сети');
         if (opts.onOpen) opts.onOpen(send);
       };
-      ws.onmessage = function (e) { opts.onMessage(JSON.parse(e.data)); };
+      ws.onmessage = function (e) {
+        var msg;
+        try { msg = JSON.parse(e.data); } catch (err) { return; }  // битое сообщение не ломает экран
+        opts.onMessage(msg);
+      };
       ws.onclose = function (e) {
         if (stopped) return;
         if (CLOSE_MESSAGES[e.code]) {
@@ -350,8 +354,55 @@ window.Sofa = (function () {
     paint();
   }
 
+  /** Кнопка «Скопировать»: копирует текст и коротко меняет подпись. */
+  function bindCopy(button, text) {
+    if (!button) return;
+    var label = button.textContent;
+    button.onclick = function () {
+      function done(ok) {
+        button.textContent = ok ? '✔ Скопировано' : 'Не удалось скопировать';
+        setTimeout(function () { button.textContent = label; }, 1800);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+        return;
+      }
+      // В локальной сети по http буфер обмена недоступен — старый способ через скрытое поле.
+      var area = el('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+      document.body.append(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      area.remove();
+      done(ok);
+    };
+  }
+
+  /** Кнопка «Во весь экран» (для проектора). Прячется, если браузер не умеет. */
+  function bindFullscreen(button) {
+    if (!button) return;
+    var root = document.documentElement;
+    if (!root.requestFullscreen) { button.hidden = true; return; }
+    function paint() {
+      var on = !!document.fullscreenElement;
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      button.textContent = on ? '⤡ Свернуть' : '⤢ Во весь экран';
+    }
+    button.onclick = function () {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else root.requestFullscreen().catch(function () { toast('Браузер не разрешил полноэкранный режим'); });
+    };
+    document.addEventListener('fullscreenchange', paint);
+    paint();
+  }
+
   return {
     $: $,
+    bindCopy: bindCopy,
+    bindFullscreen: bindFullscreen,
     el: el,
     toast: toast,
     setConn: setConn,

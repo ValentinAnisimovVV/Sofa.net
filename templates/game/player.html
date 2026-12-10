@@ -5,16 +5,16 @@
 
 {% block content %}
 <main class="app narrow">
-  <section id="join" class="card pad join-card" hidden>
+  <form id="join" class="card pad join-card" hidden>
     {% include 'partials/wordmark.html' %}
     <h1>{{ session.quiz.title }}</h1>
     <p class="muted">Введите ник — и вы в игре. Код комнаты:</p>
     <div class="code-tiles small" aria-label="Код комнаты {{ session.join_code }}">{% for ch in session.join_code %}<span>{{ ch }}</span>{% endfor %}</div>
     <label for="nickname" class="sr-only">Ваш ник</label>
-    <input id="nickname" class="field" maxlength="30" placeholder="Твой ник" autocomplete="off" autocapitalize="words">
-    <button id="btn-join" class="btn primary big" type="button">Войти в игру</button>
+    <input id="nickname" class="field" maxlength="30" placeholder="Твой ник" autocomplete="nickname" autocapitalize="words" enterkeyhint="go">
+    <button id="btn-join" class="btn primary big" type="submit">Войти в игру</button>
     <p id="join-error" class="error" role="alert"></p>
-  </section>
+  </form>
 
   <section id="game" hidden>
     <header class="p-head">

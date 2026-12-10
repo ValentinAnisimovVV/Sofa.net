@@ -3,8 +3,10 @@ channels==4.3.2
 daphne==4.2.3
 qrcode==8.2
 pillow==12.3.0
+# Мониторинг ошибок (включается переменной SENTRY_DSN)
+sentry-sdk==3.0.2
 # Нужны только если задан REDIS_URL (канал-слой между несколькими процессами)
 channels-redis==4.3.0
 redis==8.1.0
-# Нужен только если задан DATABASE_URL (PostgreSQL):
-# psycopg[binary]
+# Нужен, если задан DATABASE_URL (PostgreSQL) — в Docker-деплое используется всегда
+psycopg[binary]>=3.2,<4

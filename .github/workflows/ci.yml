@@ -40,5 +40,26 @@ jobs:
         with:
           python-version: '3.11'
           cache: pip
-      - run: pip install -r requirements.txt "psycopg[binary]"
+      - run: pip install -r requirements.txt
       - run: python manage.py test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Образ собирается
+        run: docker build -t sofa-net:ci .
+      - name: Конфиг compose корректен
+        run: |
+          cp .env.production.example .env
+          sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci/; s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=ci/' .env
+          docker compose config --quiet
+      - name: Конфиг nginx корректен
+        run: |
+          mkdir -p /tmp/le/live/sofa.example.ru
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj "/CN=sofa.example.ru" \
+            -keyout /tmp/le/live/sofa.example.ru/privkey.pem -out /tmp/le/live/sofa.example.ru/fullchain.pem
+          docker run --rm -e DOMAIN=sofa.example.ru -e NGINX_ENVSUBST_FILTER='^DOMAIN$' \
+            --add-host web:127.0.0.1 \
+            -v "$PWD/deploy/nginx/templates:/etc/nginx/templates:ro" -v /tmp/le:/etc/letsencrypt:ro \
+            nginx:1.27-alpine sh -c '/docker-entrypoint.sh nginx -t'

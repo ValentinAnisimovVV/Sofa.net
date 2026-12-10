@@ -18,6 +18,8 @@
     <input id="id_password" class="field" type="password" name="password" placeholder="Пароль" autocomplete="current-password" required>
     <input type="hidden" name="next" value="{{ next }}">
     <button class="btn primary big" type="submit">Войти</button>
+    <a href="{% url 'password_reset' %}" class="muted">Забыли пароль?</a>
+    <p class="muted">Нет аккаунта? <a href="{% url 'signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Зарегистрироваться</a></p>
     <a href="{% url 'home' %}" class="muted">← на главную</a>
   </form>
 </main>

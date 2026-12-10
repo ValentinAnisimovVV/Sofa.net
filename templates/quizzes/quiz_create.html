@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Sofa.net — новый квиз{% endblock %}
+{% block body_class %}host{% endblock %}
+
+{% block content %}
+<main class="app">
+  {% include 'partials/topbar.html' %}
+  {% include 'partials/messages.html' %}
+
+  <form class="card pad editor-card stack" method="post" novalidate>
+    {% csrf_token %}
+    <h1>Новый квиз</h1>
+    <p class="muted">Сначала название, потом добавите раунды и вопросы.</p>
+    {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include 'partials/field.html' %}{% endfor %}
+    <div class="form-actions">
+      <button class="btn primary" type="submit">Создать и добавить раунд →</button>
+      <a class="btn" href="{% url 'quiz_list' %}">Отмена</a>
+    </div>
+  </form>
+</main>
+{% endblock %}
