@@ -133,6 +133,14 @@ server {
         include /etc/nginx/conf.d/sofa-proxy.inc;
     }
 
+    # --- Загрузка презентации .pptx: файл больше, чем форма раунда (приложение режет на 100 МБ) ---
+    location = /quizzes/import/ {
+        limit_req zone=pages burst=60 nodelay;
+        client_max_body_size 105m;
+        client_body_timeout 120s;
+        include /etc/nginx/conf.d/sofa-proxy.inc;
+    }
+
     # --- Всё остальное — Django ---
     location / {
         limit_req zone=pages burst=60 nodelay;

@@ -1,19 +1,28 @@
 """Редактор квизов для ведущих: квиз → раунды → вопросы. Править можно только свои квизы."""
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from .forms import (
     MAX_QUIZZES_PER_USER,
     MAX_ROUNDS_PER_QUIZ,
+    PptxImportForm,
     QuizForm,
     RoundForm,
     question_formset,
 )
 from .models import Question, Quiz, Round
+from .pptx_import import PptxImportError, import_quiz
+
+# Разбор большой презентации — заметная работа для сервера: не больше стольких новых квизов в час.
+IMPORTS_PER_HOUR = 10
+WARNINGS_SHOWN = 8
 
 IN_PLAY_MESSAGE = 'Сейчас по этому квизу идёт игра. Завершите её, чтобы вносить изменения.'
 PENDING_MESSAGE = 'Квиз отправлен на проверку: другие ведущие увидят его после одобрения модератором.'
@@ -61,6 +70,34 @@ def quiz_create(request):
             messages.success(request, 'Квиз создан. Добавьте первый раунд.')
             return redirect('round_create', quiz_pk=quiz.pk)
     return render(request, 'quizzes/quiz_create.html', {'form': form})
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def quiz_import(request):
+    """Квиз из презентации PowerPoint: раунды, вопросы, ответы и картинки."""
+    form = PptxImportForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        own = Quiz.objects.filter(author=request.user)
+        if own.count() >= MAX_QUIZZES_PER_USER:
+            form.add_error(None, f'Можно создать не больше {MAX_QUIZZES_PER_USER} квизов.')
+        elif own.filter(created_at__gte=timezone.now() - timedelta(hours=1)).count() >= IMPORTS_PER_HOUR:
+            form.add_error(None, 'Слишком много новых квизов за час — попробуйте позже.')
+        else:
+            try:
+                quiz, warnings = import_quiz(form.cleaned_data['file'], request.user, form.quiz_title())
+            except PptxImportError as exc:
+                form.add_error('file', str(exc))
+            else:
+                total = sum(r.questions.count() for r in quiz.rounds.all())
+                messages.success(request, f'Квиз загружен: раундов {quiz.rounds.count()}, вопросов {total}. '
+                                          'Проверьте названия раундов, типы и ответы.')
+                for warning in warnings[:WARNINGS_SHOWN]:
+                    messages.warning(request, warning)
+                if len(warnings) > WARNINGS_SHOWN:
+                    messages.warning(request, f'…и ещё предупреждений: {len(warnings) - WARNINGS_SHOWN}')
+                return redirect('quiz_edit', pk=quiz.pk)
+    return render(request, 'quizzes/quiz_import.html', {'form': form})
 
 
 @login_required

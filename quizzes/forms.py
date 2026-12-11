@@ -7,6 +7,7 @@ IMAGE_MAX_BYTES = 5 * 1024 * 1024          # 5 МБ на картинку
 MAX_QUESTIONS_PER_ROUND = 100
 MAX_ROUNDS_PER_QUIZ = 30
 MAX_QUIZZES_PER_USER = 200
+PPTX_MAX_BYTES = 100 * 1024 * 1024         # презентация с картинками; nginx пропускает столько же
 
 
 def _style(form):
@@ -66,6 +67,41 @@ class QuizForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         _style(self)
+
+
+class PptxImportForm(forms.Form):
+    file = forms.FileField(
+        label='Презентация PowerPoint (.pptx)',
+        help_text='До 100 МБ. Старый формат .ppt сначала сохраните в PowerPoint как .pptx.',
+        widget=forms.FileInput(attrs={
+            'accept': '.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        }),
+    )
+    title = forms.CharField(
+        label='Название квиза',
+        max_length=200,
+        required=False,
+        help_text='Пусто — возьмём имя файла.',
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style(self)
+
+    def clean_file(self):
+        file = self.cleaned_data['file']
+        if not file.name.lower().endswith('.pptx'):
+            raise forms.ValidationError('Нужен файл .pptx. Старый .ppt сохраните в PowerPoint как .pptx.')
+        if file.size > PPTX_MAX_BYTES:
+            raise forms.ValidationError('Файл больше 100 МБ — уменьшите картинки в презентации.')
+        return file
+
+    def quiz_title(self):
+        title = self.cleaned_data.get('title', '').strip()
+        if title:
+            return title
+        name = self.cleaned_data['file'].name.rsplit('/', 1)[-1].rsplit('\\', 1)[-1]
+        return name[:-5].replace('_', ' ').strip() or 'Квиз из презентации'
 
 
 class RoundForm(forms.ModelForm):

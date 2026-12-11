@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sofa.net — квиз из презентации{% endblock %}
+{% block body_class %}host{% endblock %}
+
+{% block content %}
+<main class="app">
+  {% include 'partials/topbar.html' %}
+  {% include 'partials/messages.html' %}
+
+  <form class="card pad editor-card stack" id="import-form" method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <h1>Квиз из презентации</h1>
+    <p class="muted">Загрузите презентацию PowerPoint — раунды, вопросы, ответы и картинки перенесутся в новый квиз.
+      Он будет приватным, после загрузки его можно поправить в редакторе.</p>
+    {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include 'partials/field.html' %}{% endfor %}
+
+    <details>
+      <summary>Как оформить презентацию</summary>
+      <ul class="muted">
+        <li>Раунд начинается слайдом «Раунд 1», можно с названием: «Раунд 1. Правда или миф».</li>
+        <li>Вопрос — слайд с текстом и/или картинкой (подпись «Вопрос:» можно оставить).
+          Следующий слайд — «Ответ: …». Пояснения на слайде ответа не переносятся.</li>
+        <li>Варианты ответа через « / » засчитываются все: «Пеле / Марадона».</li>
+        <li>Если все ответы раунда «Правда»/«Миф» — игроки отвечают текстом, остальные раунды идут на кнопку.</li>
+        <li>Поле «Своей игры» — таблица, где цены ссылаются на слайды вопросов: в вопросы добавятся категория и очки.</li>
+        <li>Слайды «Вопрос 1», «Загадка 1» и правила («Цель: …») пропускаются.</li>
+      </ul>
+    </details>
+
+    <div class="form-actions">
+      <button class="btn primary" type="submit">Загрузить</button>
+      <a class="btn" href="{% url 'quiz_list' %}">Отмена</a>
+    </div>
+  </form>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'sofa/import.js' %}"></script>
+{% endblock %}

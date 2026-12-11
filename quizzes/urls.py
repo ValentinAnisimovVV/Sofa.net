@@ -7,6 +7,7 @@ urlpatterns = [
     path('moderation/', moderation.queue, name='moderation_queue'),
     path('moderation/<int:pk>/', moderation.review, name='moderation_review'),
     path('quizzes/new/', views.quiz_create, name='quiz_create'),
+    path('quizzes/import/', views.quiz_import, name='quiz_import'),
     path('quizzes/<int:pk>/edit/', views.quiz_edit, name='quiz_edit'),
     path('quizzes/<int:pk>/delete/', views.quiz_delete, name='quiz_delete'),
     path('quizzes/<int:pk>/copy/', views.quiz_copy, name='quiz_copy'),

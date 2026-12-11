@@ -14,3 +14,6 @@ staticfiles
 logs
 deploy/certbot
 *.log
+# Презентации загружаются через сайт, в образ им незачем
+*.pptx
+*.ppt

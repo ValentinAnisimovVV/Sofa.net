@@ -14,6 +14,10 @@ db.sqlite3-shm
 media/
 staticfiles/
 
+# Презентации квизов загружаются через сайт (/quizzes/import/), в репозиторий не кладём
+*.pptx
+*.ppt
+
 # Секреты боевого сервера
 .env.production
 deploy/certbot/

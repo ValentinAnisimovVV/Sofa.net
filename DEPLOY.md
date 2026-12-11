@@ -73,10 +73,28 @@ cd /opt/sofa
 git pull
 docker compose build web
 docker compose up -d                  # миграции и статика применяются при старте web
+docker compose restart nginx          # если менялся deploy/nginx/ — конфиг читается только при старте
 ```
+
+`up -d` пересоздаёт nginx, только когда меняется его описание в `docker-compose.yml`, а не шаблон конфига —
+поэтому после правок в `deploy/nginx/templates/` нужен `restart nginx`.
 
 Во время перезапуска web активные игры на несколько секунд теряют связь — телефоны переподключаются сами,
 игроки сохраняют очки. Обновляйтесь, когда игр нет.
+
+## Квизы из презентаций (.pptx)
+
+Ведущие загружают презентацию сами: «Мои квизы» → «Из презентации .pptx» (`/quizzes/import/`), до 100 МБ.
+Для этого адреса nginx пропускает тело запроса до 105 МБ (для остальных — 60 МБ).
+
+Загрузить файл с сервера в обход сайта (например, для другого ведущего):
+
+```bash
+docker compose cp quiz.pptx web:/tmp/quiz.pptx
+docker compose exec web python manage.py import_pptx /tmp/quiz.pptx --owner <логин> --title "Название" --dry-run
+docker compose exec web python manage.py import_pptx /tmp/quiz.pptx --owner <логин> --title "Название"
+docker compose exec web rm /tmp/quiz.pptx
+```
 
 ## Резервные копии
 
