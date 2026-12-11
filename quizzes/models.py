@@ -17,6 +17,26 @@ def normalize_answer(value):
     return ' '.join(value.split())
 
 
+TRUTH, MYTH = 'truth', 'myth'
+TRUTH_WORDS = {'правда', 'да', 'верно', 'истина', 'true'}
+MYTH_WORDS = {'миф', 'ложь', 'нет', 'неверно', 'неправда', 'false'}
+TRUTH_LABELS = {TRUTH: 'Правда', MYTH: 'Миф'}
+
+
+def truth_value(value):
+    """«Правда», «да», «truth» → 'truth'; «Миф», «ложь», «myth» → 'myth'; остальное → None."""
+    text = normalize_answer(value)
+    if text in TRUTH_WORDS or text == TRUTH:
+        return TRUTH
+    if text in MYTH_WORDS or text == MYTH:
+        return MYTH
+    return None
+
+
+# Типы раундов, где отвечают кнопкой «кто первый», а решение принимает ведущий.
+BUZZER_ROUND_TYPES = {'buzzer', 'board'}
+
+
 # Столько жалоб от разных ведущих скрывают публичный квиз до проверки модератором.
 REPORTS_TO_HIDE = 3
 
@@ -101,7 +121,7 @@ class Quiz(models.Model):
         for round_ in self.rounds.prefetch_related('questions').order_by('order', 'id'):
             parts += [str(round_.pk), round_.title, round_.round_type]
             for q in round_.questions.all():
-                parts += [str(q.pk), q.text, q.image.name if q.image else '', q.correct_answer,
+                parts += [str(q.pk), q.category, q.text, q.image.name if q.image else '', q.correct_answer,
                           json.dumps(q.acceptable_answers, ensure_ascii=False)]
         return hashlib.sha256('\x1f'.join(parts).encode('utf-8')).hexdigest()[:32]
 
@@ -120,7 +140,10 @@ class Quiz(models.Model):
                 problems.append(f'Раунд «{round_.title}» пуст — добавьте вопросы')
             for question in questions:
                 label = f'«{round_.title}», вопрос {question.order}'
-                if round_.round_type != 'buzzer' and not question.has_answer:
+                if round_.round_type == 'truefalse':
+                    if truth_value(question.correct_answer) is None:
+                        problems.append(f'{label}: правильный ответ должен быть «Правда» или «Миф»')
+                elif round_.round_type not in BUZZER_ROUND_TYPES and not question.has_answer:
                     problems.append(f'{label}: не указан правильный ответ — все ответы будут неверными')
                 if question.effective_time_limit < 1:
                     problems.append(f'{label}: время на вопрос должно быть не меньше 1 секунды')
@@ -131,6 +154,8 @@ class Round(models.Model):
     """Раунд внутри квиза — например, «Своя игра» или «Эмодзи-ребусы»."""
     ROUND_TYPES = [
         ('buzzer', 'Кнопка (кто первый)'),
+        ('board', 'Своя игра (табло с ценами)'),
+        ('truefalse', 'Правда или миф (флажки)'),
         ('sync', 'Синхрон (текстовый ответ)'),
         ('emoji', 'Эмодзи-ребус'),
         ('media', 'Где логика? (картинка)'),
@@ -156,6 +181,11 @@ class Round(models.Model):
         verbose_name='Время на вопрос (сек)',
     )
     points = models.PositiveIntegerField(default=100, verbose_name='Очки за правильный ответ')
+    wrong_penalty = models.BooleanField(
+        default=False,
+        verbose_name='Штраф за неверный ответ — вычитать цену вопроса',
+        help_text='Для раундов с кнопкой («Кнопка», «Своя игра»). В классической «Своей игре» штраф есть.',
+    )
 
     class Meta:
         verbose_name = 'Раунд'
@@ -175,6 +205,12 @@ class Question(models.Model):
         verbose_name='Раунд',
     )
     order = models.PositiveIntegerField(default=0, verbose_name='Порядок')
+    category = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name='Категория',
+        help_text='Для «Своей игры»: строка табло, например «Мемы»',
+    )
     text = models.TextField(verbose_name='Текст вопроса')
     image = models.ImageField(
         upload_to='questions/',
@@ -237,7 +273,12 @@ class Question(models.Model):
         ):
             raise ValidationError({'acceptable_answers': 'Нужен список строк, например ["ёлка", "елка"]'})
         round_ = self._round_or_none()
-        if round_ is not None and round_.round_type != 'buzzer' and not self.has_answer:
+        if round_ is None:
+            return
+        if round_.round_type == 'truefalse':
+            if truth_value(self.correct_answer) is None:
+                raise ValidationError({'correct_answer': 'В раунде «Правда или миф» ответ — «Правда» или «Миф»'})
+        elif round_.round_type not in BUZZER_ROUND_TYPES and not self.has_answer:
             raise ValidationError({
                 'correct_answer': 'В текстовом раунде укажите правильный ответ или допустимые варианты',
             })
@@ -252,10 +293,17 @@ class Question(models.Model):
 
     @property
     def is_buzzer(self):
-        return self.round.round_type == 'buzzer'
+        return self.round.round_type in BUZZER_ROUND_TYPES
+
+    @property
+    def is_true_false(self):
+        return self.round.round_type == 'truefalse'
 
     def accepts(self, answer):
         """Засчитывается ли текстовый ответ игрока."""
+        if self.is_true_false:
+            given = truth_value(answer)
+            return given is not None and given == truth_value(self.correct_answer)
         given = normalize_answer(answer)
         if not given:
             return False

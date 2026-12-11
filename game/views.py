@@ -105,17 +105,26 @@ def host_screen(request, session_id):
 
 
 def room_screen(request, join_code):
-    """Экран для зала (проектор): без кнопок ведущего и без ответов игроков."""
+    """Экран для зала (проектор). Ответов игроков нет никогда.
+
+    Если экран открыл сам ведущий (вошёл в аккаунт), внизу появляются кнопки управления:
+    можно вести игру прямо с ноутбука, подключённого к проектору (или кликером).
+    """
     session = get_object_or_404(
         GameSession.objects.select_related('quiz'),
         join_code=join_code.upper(),
     )
     join_url, _ = _join_info(request, session)
+    config = {'wsPath': f'/ws/screen/{session.join_code}/'}
+    is_host = request.user.is_authenticated and session.host_id == request.user.id
+    if is_host:
+        config['hostWsPath'] = f'/ws/host/{session.id}/'
     return render(request, 'game/screen.html', {
         'session': session,
         'qr': _qr_base64(join_url),
         'join_url': join_url,
-        'config': {'wsPath': f'/ws/screen/{session.join_code}/'},
+        'is_host': is_host,
+        'config': config,
     })
 
 

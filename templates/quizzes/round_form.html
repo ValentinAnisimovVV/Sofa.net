@@ -27,13 +27,16 @@
         {% with field=round_form.round_type %}{% include 'partials/field.html' %}{% endwith %}
         {% with field=round_form.time_limit %}{% include 'partials/field.html' %}{% endwith %}
         {% with field=round_form.points %}{% include 'partials/field.html' %}{% endwith %}
+        {% with field=round_form.wrong_penalty %}{% include 'partials/field.html' %}{% endwith %}
       </div>
     </section>
 
     <section aria-labelledby="questions-title" class="stack">
       <div class="section-head">
         <h2 id="questions-title">Вопросы</h2>
-        <p class="muted">Для «Кнопки» правильный ответ необязателен — он подсказка для ведущего.</p>
+        <p class="muted">Для «Кнопки» и «Своей игры» правильный ответ необязателен — он подсказка для ведущего.
+          В «Своей игре» заполните категорию и очки (цену) — из них строится табло.
+          В «Правде или мифе» ответ — «Правда» или «Миф».</p>
       </div>
       {{ formset.management_form }}
       {% for error in formset.non_form_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
@@ -49,6 +52,7 @@
               <label class="q-delete">{{ form.DELETE }} Удалить вопрос</label>
             {% endif %}
           </div>
+          {% with field=form.category %}{% include 'partials/field.html' %}{% endwith %}
           {% with field=form.text %}{% include 'partials/field.html' %}{% endwith %}
           <div class="form-grid">
             {% with field=form.correct_answer %}{% include 'partials/field.html' %}{% endwith %}

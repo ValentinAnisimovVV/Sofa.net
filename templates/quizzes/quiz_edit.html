@@ -38,6 +38,7 @@
                 <span class="tag lime">{{ round.get_round_type_display }}</span>
                 <span class="tag">{{ round.time_limit }} сек</span>
                 <span class="tag">{{ round.points }} очков</span>
+                {% if round.wrong_penalty %}<span class="tag bad">штраф за ошибку</span>{% endif %}
                 <span class="tag">вопросов: {{ round.questions_total }}</span>
               </div>
             </div>
@@ -57,7 +58,7 @@
             <ol class="q-list">
               {% for question in round.questions.all %}
                 <li>
-                  <span class="q-line">{% if question.image %}🖼 {% endif %}{{ question.text|truncatechars:90 }}</span>
+                  <span class="q-line">{% if question.category %}<b>{{ question.category }}{% if question.points %} · {{ question.points }}{% endif %}.</b> {% endif %}{% if question.image %}🖼 {% endif %}{{ question.text|truncatechars:90 }}</span>
                   {% if question.correct_answer %}<span class="q-ans">{{ question.correct_answer|truncatechars:40 }}</span>{% endif %}
                 </li>
               {% endfor %}

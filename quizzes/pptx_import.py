@@ -7,7 +7,8 @@
 - слайд с вопросом (текст и/или картинка, подпись «Вопрос:» отбрасывается),
   следом — слайд «Ответ: …»; пояснения на слайде ответа не переносятся;
 - поле «Своей игры»: таблица, где ячейки-цены ссылаются на слайды вопросов.
-  Вопросы такого раунда получают категорию в тексте и очки = цене.
+  Раунд становится «Своей игрой» (табло): у вопросов категория и очки = цене.
+- раунд, где все ответы «Правда»/«Миф», становится раундом «Правда или миф» (флажки).
 """
 import io
 import posixpath
@@ -60,6 +61,7 @@ class ParsedQuestion:
     answer: str
     image: str = None       # путь внутри архива
     points: int = None
+    category: str = ''
     source: str = ''
     slide_no: int = 0
 
@@ -75,6 +77,14 @@ class ParsedRound:
     def is_true_false(self):
         answers = {q.answer.strip().lower().rstrip('.!') for q in self.questions}
         return bool(answers) and answers <= TRUE_FALSE
+
+    @property
+    def round_type(self):
+        if self.board and any(q.category for q in self.questions):
+            return 'board'
+        if self.is_true_false:
+            return 'truefalse'
+        return 'buzzer'
 
 
 def _open(path_or_file):
@@ -288,7 +298,7 @@ def parse_presentation(path_or_file):
             for q in ordered:
                 if q.source in round_.board:
                     category, price, _ = round_.board[q.source]
-                    q.text = f'{category} за {price}. {q.text}' if category and price else q.text
+                    q.category = (category or '')[:100]
                     q.points = min(price, 10000) if price is not None else None
             round_.questions = ordered
         if not round_.title:
@@ -378,9 +388,10 @@ def import_quiz(path_or_file, author, title, rounds=None, warnings=None):
         quiz = Quiz.objects.create(title=title[:200], author=author, is_public=False)
         for r_order, r in enumerate(rounds, start=1):
             round_ = Round.objects.create(quiz=quiz, order=r_order, title=r.title[:200],
-                                          round_type='sync' if r.is_true_false else 'buzzer')
+                                          round_type=r.round_type,
+                                          wrong_penalty=r.round_type == 'board')
             for q_order, q in enumerate(r.questions, start=1):
-                question = Question(round=round_, order=q_order, text=q.text,
+                question = Question(round=round_, order=q_order, text=q.text, category=q.category,
                                     correct_answer=q.answer[:300], points=q.points,
                                     acceptable_answers=answer_variants(q.answer))
                 prepared = images.get(q.image)

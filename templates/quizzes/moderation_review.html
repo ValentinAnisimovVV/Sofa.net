@@ -37,7 +37,7 @@
           <ol class="review-list">
             {% for question in round.questions.all %}
               <li>
-                <p class="q-line">{{ question.text|linebreaksbr }}</p>
+                <p class="q-line">{% if question.category %}<b>{{ question.category }}.</b> {% endif %}{{ question.text|linebreaksbr }}</p>
                 {% if question.image %}<img class="review-img" src="{{ question.image.url }}" alt="Картинка к вопросу {{ forloop.counter }}" loading="lazy">{% endif %}
                 {% if question.correct_answer %}<p><span class="q-ans">{{ question.correct_answer }}</span></p>{% endif %}
                 {% if question.acceptable_answers %}<p class="muted">Также: {{ question.acceptable_answers|join:", " }}</p>{% endif %}

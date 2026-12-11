@@ -21,7 +21,7 @@ class QuestionInLine(admin.StackedInline):
     extra = 1
     fieldsets = (
         (None, {'fields': (
-            ('order', 'points', 'time_limit'),
+            ('order', 'category', 'points', 'time_limit'),
             'text',
             'image',
             ('correct_answer', 'acceptable_answers'),

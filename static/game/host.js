@@ -11,11 +11,12 @@
 
   var PHASE_LABEL = {
     idle: 'Откройте вопрос, когда все готовы',
+    board: 'Табло: игрок выбирает вопрос',
     open: 'Вопрос открыт',
     locked: 'Кто-то нажал — решите, верно ли',
     revealed: 'Ответ показан'
   };
-  var ROUND_LABEL = { buzzer: 'кнопка', sync: 'синхрон', emoji: 'эмодзи-ребус', media: 'по картинке' };
+  var ROUND_LABEL = S.ROUND_LABEL;
 
   var conn = S.connect({
     path: cfg.wsPath,
@@ -75,12 +76,32 @@
     $('player-count').textContent = s.players.length ? '· ' + s.players.length : '';
   }
 
+  function renderBoardZone(s) {
+    var show = s.phase === 'board' && !!s.board;
+    $('board-zone').hidden = !show;
+    if (!show) return;
+    var title = $('board-title');
+    title.replaceChildren();
+    var chooser = s.board.chooser;
+    if (chooser) title.append(S.avatar(chooser.nickname), document.createTextNode('Выбирает '), S.el('b', '', chooser.nickname));
+    else title.append(document.createTextNode('Выбрать может любой игрок'));
+    title.append(S.el('span', 'left', 'осталось ' + s.board.left));
+    S.renderJeopardy($('board'), s.board, {
+      canPick: true,
+      onPick: function (cell) { send('pick_question', { question_id: cell.id }); }
+    });
+  }
+
   function renderGame(s) {
-    var q = s.question;
-    var buzzer = !!q && q.round_type === 'buzzer';
+    var q = s.phase === 'board' ? null : s.question;
+    var buzzer = !!q && (q.round_type === 'buzzer' || q.round_type === 'board');
 
     $('phase-pill').dataset.phase = s.phase;
     $('phase-label').textContent = PHASE_LABEL[s.phase] || s.phase;
+    renderBoardZone(s);
+    var cat = $('q-cat');
+    cat.hidden = !(q && q.round_type === 'board' && q.category);
+    cat.textContent = q && q.category ? q.category + ' за ' + q.points : '';
 
     var meta = $('q-meta');
     meta.replaceChildren();
@@ -117,6 +138,9 @@
     if (showBuzz) {
       $('buzz-name').textContent = s.locked_by.nickname;
       $('buzz-avatar').replaceChildren(S.avatar(s.locked_by.nickname));
+      $('buzz-stakes').textContent = q.penalty
+        ? 'Верно: +' + q.points + ' · неверно: −' + q.points
+        : 'Верно: +' + q.points;
     }
 
     var answers = (s.host && s.host.answers) || [];
@@ -127,8 +151,11 @@
     $('reveal-box').hidden = s.phase !== 'revealed';
     $('reveal-answer').textContent = s.reveal ? (s.reveal.correct_answer || '—') : '';
 
-    $('btn-next').textContent = s.question_number === 0 ? '▶ Открыть первый вопрос' : '▶ Следующий вопрос';
+    $('btn-next').textContent = s.phase === 'board'
+      ? 'Выбирают вопрос на табло…'
+      : (s.question_number === 0 && !s.board ? '▶ Открыть первый вопрос' : '▶ Дальше');
     $('btn-next').disabled = !(s.phase === 'idle' || s.phase === 'revealed');
+    $('btn-skip').hidden = s.phase !== 'board';
     $('btn-reveal').disabled = !(s.phase === 'open' || s.phase === 'locked');
     $('btn-correct').disabled = s.phase !== 'locked';
     $('btn-wrong').disabled = s.phase !== 'locked';
@@ -146,7 +173,7 @@
       li.append(
         S.avatar(a.nickname),
         S.el('span', 'who', a.nickname),
-        S.el('span', 'said', a.text),
+        S.el('span', 'said', a.text + (a.confident ? ' 🔥×2' : '')),
         button('✔', 'btn ok small', function () { send('judge_answer', { answer_id: a.id, correct: true }); }, 'Засчитать'),
         button('✘', 'btn bad small', function () { send('judge_answer', { answer_id: a.id, correct: false }); }, 'Не засчитывать')
       );
@@ -158,6 +185,9 @@
   $('btn-start').onclick = function () { send('start_game'); };
   $('btn-next').onclick = function () { send('open_question'); };
   $('btn-reveal').onclick = function () { send('reveal'); };
+  $('btn-skip').onclick = function () {
+    if (confirm('Закончить табло? Несыгранные вопросы пропадут.')) send('skip_round');
+  };
   $('btn-correct').onclick = function () { send('judge_buzz', { correct: true }); };
   $('btn-wrong').onclick = function () { send('judge_buzz', { correct: false }); };
   $('btn-finish').onclick = function () {

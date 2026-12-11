@@ -105,8 +105,11 @@ class PptxImportTests(TestCase):
         self.assertEqual(rounds[0].questions[0].answer, 'Правда')
         board = rounds[1].questions
         self.assertEqual([q.points for q in board], [200, 400, 400])   # порядок поля, а не слайдов
-        self.assertEqual(board[0].text, 'Кино за 200. Кино за 200?')
-        self.assertEqual(board[2].text, 'Мемы за 400. Что загадано на картинке?')
+        self.assertEqual(board[0].text, 'Кино за 200?')
+        self.assertEqual([q.category for q in board], ['Кино', 'Кино', 'Мемы'])
+        self.assertEqual(board[2].text, 'Что загадано на картинке?')
+        self.assertEqual(rounds[1].round_type, 'board')
+        self.assertEqual(rounds[0].round_type, 'truefalse')
         self.assertEqual(board[1].answer, 'Пеле / Марадона')
         self.assertEqual(len(warnings), 1)
 
@@ -122,8 +125,11 @@ class PptxImportTests(TestCase):
         call_command('import_pptx', path, owner='host', title='Импорт', stdout=io.StringIO())
         quiz = Quiz.objects.get(title='Импорт')
         r1, r2 = quiz.rounds.order_by('order')
-        self.assertEqual(r1.round_type, 'sync')
-        self.assertEqual(r2.round_type, 'buzzer')
+        self.assertEqual(r1.round_type, 'truefalse')
+        self.assertEqual(r2.round_type, 'board')
+        self.assertTrue(r2.wrong_penalty)
+        self.assertFalse(r1.wrong_penalty)
+        self.assertEqual(r2.questions.get(correct_answer='шуба').category, 'Мемы')
         image_q = r2.questions.get(correct_answer='шуба')
         self.assertTrue(image_q.image)
         self.assertEqual(image_q.points, 400)

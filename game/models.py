@@ -23,9 +23,11 @@ class GameSession(models.Model):
     ]
     # Фаза текущего вопроса:
     # idle — вопрос не открыт; open — принимаем кнопку/ответы;
-    # locked — кнопка нажата, ждём решения ведущего; revealed — ответ показан.
+    # locked — кнопка нажата, ждём решения ведущего; revealed — ответ показан;
+    # board — табло «Своей игры», игрок выбирает вопрос.
     PHASE = [
         ('idle', 'Ожидание вопроса'),
+        ('board', 'Выбор вопроса на табло'),
         ('open', 'Вопрос открыт'),
         ('locked', 'Ждём решения ведущего'),
         ('revealed', 'Ответ показан'),
@@ -64,6 +66,17 @@ class GameSession(models.Model):
         verbose_name='Текущий вопрос',
     )
     question_number = models.PositiveIntegerField(default=0, verbose_name='Номер вопроса в игре')
+    # id вопросов, которые уже открывались (или пропущены) в этой игре.
+    played_questions = models.JSONField(default=list, blank=True, verbose_name='Сыгранные вопросы')
+    # «Своя игра»: кто выбирает следующий вопрос на табло.
+    chooser = models.ForeignKey(
+        'Player',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+        verbose_name='Выбирает вопрос',
+    )
     deadline = models.DateTimeField(null=True, blank=True, verbose_name='Дедлайн ответа')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Создана')
     started_at = models.DateTimeField(null=True, blank=True, verbose_name='Начата')
@@ -141,6 +154,8 @@ class Answer(models.Model):
     question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name='answers')
     player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name='answers', verbose_name='Игрок')
     text = models.CharField(max_length=300, verbose_name='Ответ')
+    # «Правда или миф»: игрок уверен — очки ×2 за верный ответ, минус цена за неверный.
+    confident = models.BooleanField(default=False, verbose_name='Уверен (×2)')
     submitted_at = models.DateTimeField(auto_now=True, verbose_name='Отправлен')
     is_correct = models.BooleanField(null=True, blank=True, verbose_name='Верно')
     points_awarded = models.IntegerField(default=0, verbose_name='Начислено очков')

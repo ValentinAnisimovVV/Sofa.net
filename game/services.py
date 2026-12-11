@@ -13,14 +13,16 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
 
-from quizzes.models import Question, Quiz
+from quizzes.models import TRUTH_LABELS, Question, Quiz, Round, truth_value
 
-from .constants import Phase, Status
+from .constants import Phase, RoundType, Status
 from .models import Answer, Buzz, GameSession, Player
 from .state import build_state  # noqa: F401  (реэкспорт для обратной совместимости)
 
 MAX_NICKNAME = 30
 MAX_ANSWER = 300
+# Все в сети ответили — вопрос закроется через столько секунд (успеть передумать).
+HURRY_SECONDS = 3
 
 
 class GameError(Exception):
@@ -59,20 +61,54 @@ def _accepting_answers(session: GameSession) -> Question:
     return _question(session.active_question_id)
 
 
-def _next_question_id(session: GameSession) -> Optional[int]:
-    ids = list(
+def _played(session: GameSession) -> set:
+    raw = session.played_questions if isinstance(session.played_questions, list) else []
+    return {value for value in raw if isinstance(value, int)}
+
+
+def _next_step(session: GameSession) -> Tuple[Optional[Round], Optional[Question]]:
+    """Первый раунд (по порядку), где остались несыгранные вопросы, и первый такой вопрос."""
+    played = _played(session)
+    question = (
         Question.objects.filter(round__quiz_id=session.quiz_id)
+        .exclude(pk__in=played)
+        .select_related('round')
         .order_by('round__order', 'round__id', 'order', 'id')
-        .values_list('id', flat=True)
+        .first()
     )
-    if not ids:
-        return None
-    if session.active_question_id is None:
-        return ids[0]
-    if session.active_question_id not in ids:
-        return None
-    index = ids.index(session.active_question_id)
-    return ids[index + 1] if index + 1 < len(ids) else None
+    if question is None:
+        return None, None
+    return question.round, question
+
+
+def _first_chooser(session: GameSession) -> Optional[Player]:
+    """Первым на табло выбирает отстающий: так у него есть шанс отыграться."""
+    return (
+        Player.objects.filter(session=session)
+        .order_by('-is_connected', 'score', 'joined_at', 'id')
+        .first()
+    )
+
+
+def _start_question(session: GameSession, question: Question) -> Question:
+    session.active_round = question.round
+    session.active_question = question
+    session.question_number += 1
+    session.phase = Phase.OPEN
+    session.deadline = _now() + timedelta(seconds=question.effective_time_limit)
+    session.played_questions = sorted(_played(session) | {question.id})
+    session.save(update_fields=[
+        'active_round', 'active_question', 'question_number', 'phase', 'deadline', 'played_questions',
+    ])
+    return question
+
+
+def _answer_points(question: Question, answer: Answer, correct: bool) -> int:
+    """Очки за письменный ответ. В «Правде или мифе» уверенный ответ — ×2 или минус цена."""
+    base = question.effective_points
+    if question.is_true_false and answer.confident:
+        return base * 2 if correct else -base
+    return base if correct else 0
 
 
 def _parse_token(token) -> Optional[uuid.UUID]:
@@ -177,8 +213,12 @@ def kick_player(session_id, player_id: int) -> None:
             player=player, is_correct__isnull=True,
         ).exists()
     )
+    was_chooser = session.chooser_id == player.id
     player.delete()
 
+    if was_chooser:
+        session.chooser = _first_chooser(session)
+        session.save(update_fields=['chooser'])
     if was_pending:
         # Удалили того, чьё нажатие ждало решения: возвращаем вопрос в игру, чтобы он не завис.
         session.phase = Phase.OPEN if _has_time_left(session) else Phase.REVEALED
@@ -210,24 +250,73 @@ def finish_game(session_id) -> GameSession:
 # ---------- вопросы ----------
 
 @transaction.atomic
-def open_question(session_id) -> Tuple[GameSession, Question]:
+def open_question(session_id) -> Tuple[GameSession, Optional[Question]]:
+    """Следующий шаг игры: открывает следующий вопрос или показывает табло «Своей игры».
+
+    Возвращает (сессия, вопрос); вопрос None — показано табло, вопрос выберет игрок.
+    """
     session = _lock(session_id)
     _require_running(session)
+    if session.phase == Phase.BOARD:
+        raise GameError('Сейчас выбирают вопрос на табло')
     if session.phase not in (Phase.IDLE, Phase.REVEALED):
         raise GameError('Сначала завершите текущий вопрос')
 
-    next_id = _next_question_id(session)
-    if next_id is None:
+    round_, question = _next_step(session)
+    if question is None:
         raise GameError('Вопросы закончились — завершите игру')
-    question = _question(next_id)
 
-    session.active_round = question.round
-    session.active_question = question
-    session.question_number += 1
-    session.phase = Phase.OPEN
-    session.deadline = _now() + timedelta(seconds=question.effective_time_limit)
-    session.save(update_fields=['active_round', 'active_question', 'question_number', 'phase', 'deadline'])
-    return session, question
+    if round_.round_type == RoundType.BOARD:
+        new_round = session.active_round_id != round_.id
+        if new_round or session.chooser_id is None:
+            session.chooser = _first_chooser(session)
+        session.active_round = round_
+        session.active_question = None
+        session.phase = Phase.BOARD
+        session.deadline = None
+        session.save(update_fields=['active_round', 'active_question', 'phase', 'deadline', 'chooser'])
+        return session, None
+
+    return session, _start_question(session, question)
+
+
+@transaction.atomic
+def pick_question(session_id, question_id: int, player_id: Optional[int] = None) -> Tuple[GameSession, Question]:
+    """Выбор клетки на табло. player_id=None — выбирает ведущий (он может всегда)."""
+    session = _lock(session_id)
+    _require_running(session)
+    if session.phase != Phase.BOARD:
+        raise GameError('Сейчас нельзя выбрать вопрос')
+    if player_id is not None:
+        if session.chooser_id is not None and session.chooser_id != player_id:
+            raise GameError('Сейчас выбирает другой игрок')
+        if not Player.objects.filter(pk=player_id, session=session).exists():
+            raise GameError('Игрок не найден')
+
+    question = (
+        Question.objects.select_related('round')
+        .filter(pk=question_id, round_id=session.active_round_id)
+        .first()
+    )
+    if question is None:
+        raise GameError('Такого вопроса нет на табло')
+    if question.id in _played(session):
+        raise GameError('Этот вопрос уже сыгран')
+    return session, _start_question(session, question)
+
+
+@transaction.atomic
+def skip_round(session_id) -> GameSession:
+    """Досрочно закончить табло: оставшиеся клетки считаются сыгранными."""
+    session = _lock(session_id)
+    _require_running(session)
+    if session.phase != Phase.BOARD:
+        raise GameError('Закончить досрочно можно только раунд с табло')
+    ids = Question.objects.filter(round_id=session.active_round_id).values_list('id', flat=True)
+    session.played_questions = sorted(_played(session) | set(ids))
+    session.phase = Phase.IDLE
+    session.save(update_fields=['played_questions', 'phase'])
+    return session
 
 
 @transaction.atomic
@@ -274,28 +363,50 @@ def judge_buzz(session_id, correct: bool) -> Buzz:
         raise GameError('Нет ответа на кнопку для проверки')
 
     question = _question(session.active_question_id)
+    board = question.round.round_type == RoundType.BOARD
     buzz.is_correct = bool(correct)
+    update = ['phase']
     if buzz.is_correct:
         buzz.points_awarded = question.effective_points
-        Player.objects.filter(pk=buzz.player_id).update(score=F('score') + buzz.points_awarded)
         session.phase = Phase.REVEALED
+        if board:
+            # Как в «Своей игре»: кто ответил верно, тот выбирает следующий вопрос.
+            session.chooser_id = buzz.player_id
+            update.append('chooser')
     else:
-        # Неверный ответ: вопрос снова открыт для остальных, кто ещё не нажимал.
-        session.phase = Phase.OPEN if _has_time_left(session) else Phase.REVEALED
+        # Штраф (если включён в раунде): за неверный ответ цена вопроса вычитается.
+        buzz.points_awarded = -question.effective_points if question.round.wrong_penalty else 0
+        # Вопрос снова открыт для остальных, кто ещё не нажимал (если такие есть и время не вышло).
+        others_left = (
+            Player.objects.filter(session=session, is_connected=True)
+            .exclude(buzzes__session=session, buzzes__question=question)
+            .exists()
+        )
+        session.phase = Phase.OPEN if _has_time_left(session) and others_left else Phase.REVEALED
+    if buzz.points_awarded:
+        Player.objects.filter(pk=buzz.player_id).update(score=F('score') + buzz.points_awarded)
     buzz.save(update_fields=['is_correct', 'points_awarded'])
-    session.save(update_fields=['phase'])
+    session.save(update_fields=update)
     return buzz
 
 
 @transaction.atomic
-def submit_answer(session_id, player_id: int, text: str) -> Answer:
+def submit_answer(session_id, player_id: int, text: str, confident: bool = False) -> Answer:
+    """Письменный ответ (или флажок «Правда/Миф»). Пока вопрос открыт, ответ можно поменять."""
     session = _lock(session_id)
     _require_running(session)
     question = _accepting_answers(session)
     if question.is_buzzer:
         raise GameError('В этом раунде отвечают кнопкой')
 
-    text = (text or '').strip()[:MAX_ANSWER]
+    text = (text if isinstance(text, str) else '').strip()[:MAX_ANSWER]
+    if question.is_true_false:
+        value = truth_value(text)
+        if value is None:
+            raise GameError('Выберите «Правда» или «Миф»')
+        text = TRUTH_LABELS[value]
+    else:
+        confident = False
     if not text:
         raise GameError('Пустой ответ')
     if not Player.objects.filter(pk=player_id, session=session).exists():
@@ -305,9 +416,39 @@ def submit_answer(session_id, player_id: int, text: str) -> Answer:
         session=session,
         player_id=player_id,
         question=question,
-        defaults={'text': text},
+        defaults={'text': text, 'confident': bool(confident)},
     )
     return answer
+
+
+@transaction.atomic
+def hurry_if_all_answered(session_id) -> Optional[Tuple[int, object]]:
+    """Все игроки в сети ответили — не ждём конца таймера: вопрос закроется через HURRY_SECONDS.
+
+    Возвращает (id вопроса, новый дедлайн), если дедлайн сдвинут; иначе None.
+    """
+    session = _lock(session_id)
+    if session.status != Status.RUNNING or session.phase != Phase.OPEN:
+        return None
+    if session.active_question_id is None or session.deadline is None:
+        return None
+    question = _question(session.active_question_id)
+    if question.is_buzzer:
+        return None
+    online = set(Player.objects.filter(session=session, is_connected=True).values_list('id', flat=True))
+    if not online:
+        return None
+    answered = set(
+        Answer.objects.filter(session=session, question=question).values_list('player_id', flat=True)
+    )
+    if not online <= answered:
+        return None
+    soon = _now() + timedelta(seconds=HURRY_SECONDS)
+    if session.deadline <= soon:
+        return None
+    session.deadline = soon
+    session.save(update_fields=['deadline'])
+    return question.id, soon
 
 
 @transaction.atomic
@@ -343,7 +484,7 @@ def reveal_question(session_id, question_id: Optional[int] = None) -> Optional[G
         for answer in Answer.objects.filter(session=session, question=question, is_correct__isnull=True):
             correct = question.accepts(answer.text)
             answer.is_correct = correct
-            answer.points_awarded = question.effective_points if correct else 0
+            answer.points_awarded = _answer_points(question, answer, correct)
             answer.save(update_fields=['is_correct', 'points_awarded'])
             if answer.points_awarded:
                 Player.objects.filter(pk=answer.player_id).update(score=F('score') + answer.points_awarded)
@@ -362,7 +503,7 @@ def judge_answer(session_id, answer_id: int, correct: bool) -> Answer:
     if answer is None:
         raise GameError('Ответ не найден')
 
-    new_points = answer.question.effective_points if correct else 0
+    new_points = _answer_points(answer.question, answer, bool(correct))
     delta = new_points - answer.points_awarded
     if delta:
         Player.objects.filter(pk=answer.player_id).update(score=F('score') + delta)

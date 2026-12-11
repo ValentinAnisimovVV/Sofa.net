@@ -34,14 +34,32 @@
         {% include 'partials/ring.html' with id='timer' size='70px' %}
       </div>
 
+      <div id="board-zone" class="board-zone" hidden>
+        <p id="board-title" class="board-title" aria-live="polite"></p>
+        <div id="board" class="jboard-wrap"></div>
+      </div>
+
       <div id="q" class="question" hidden>
         <div id="q-meta" class="meta"></div>
+        <p id="q-cat" class="q-cat" hidden></p>
         <p id="q-text" class="q-text"></p>
         <img id="q-image" class="q-image" alt="Картинка к вопросу" hidden>
       </div>
 
       <div id="buzz-zone" hidden>
         <button id="buzz" class="buzz" type="button" data-state="closed" aria-label="Нажать кнопку, чтобы ответить первым" disabled>ЖМИ!</button>
+        <p id="buzz-risk" class="risk-note" hidden></p>
+      </div>
+
+      <div id="tf-zone" class="tf-zone" hidden>
+        <div class="tf-buttons" role="group" aria-label="Правда или миф">
+          <button id="tf-truth" class="tf-btn truth" type="button" aria-pressed="false"><span class="tf-flag"></span><b>Правда</b></button>
+          <button id="tf-myth" class="tf-btn myth" type="button" aria-pressed="false"><span class="tf-flag"></span><b>Миф</b></button>
+        </div>
+        <button id="tf-confident" class="tf-confident" type="button" aria-pressed="false">
+          🔥 <b>Уверен!</b> <span>×2 за верный, минус очки за ошибку</span>
+        </button>
+        <p id="tf-status" class="tf-status" role="status" aria-live="polite"></p>
       </div>
 
       <form id="answer-form" class="answer-form" hidden>

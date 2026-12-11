@@ -157,6 +157,8 @@ img { max-width: 100%; }
 .pill[data-phase="locked"] { border-color: rgba(255, 178, 30, 0.6); }
 .pill[data-phase="locked"] .dot { background: var(--warn); animation: pulse 0.9s infinite; --pulse: rgba(255, 178, 30, 0.5); }
 .pill[data-phase="revealed"] .dot { background: var(--ok); }
+.pill[data-phase="board"] { border-color: rgba(167, 213, 191, 0.6); }
+.pill[data-phase="board"] .dot { background: #a7d5bf; animation: pulse 1.4s infinite; --pulse: rgba(167, 213, 191, 0.5); }
 
 .tag { display: inline-block; padding: 0.3em 0.8em; border-radius: 999px; font-size: 0.82rem; font-weight: 700; background: var(--glass-2); border: 1px solid var(--line); color: var(--ink-dim); }
 .tag.lime { background: var(--lime-soft); border-color: rgba(231, 244, 14, 0.4); color: var(--lime); }
@@ -547,6 +549,118 @@ body.screen .qr-card img { width: min(100%, 26rem); }
 .banner .avatar { --s: 2.2em; }
 .sound-btn[aria-pressed="true"] { background: var(--lime); color: var(--navy-900); }
 
+/* --- «Своя игра»: табло ------------------------------------------------- */
+/* Палитра — как на слайде презентации: мятные клетки с тенью, тёмно-бордовый текст. */
+.board-zone { display: grid; gap: 14px; margin-top: 4px; }
+.board-title { display: flex; align-items: center; gap: 0.55em; flex-wrap: wrap; font-size: 1.25rem; font-weight: 700; }
+.board-title b { color: var(--lime); }
+.board-title .avatar { --s: 1.9em; }
+.board-title .left { margin-left: auto; font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+.board-title.mine { padding: 12px 16px; border-radius: var(--r-md); background: var(--lime-soft); border: 1px solid rgba(231, 244, 14, 0.5); animation: pop 0.4s ease both; }
+.jboard-wrap { padding: clamp(6px, 1.2vw, 16px); border-radius: var(--r-lg); background: #fff4ea; box-shadow: 0 0 0 clamp(5px, 0.8vw, 10px) #f4c3cf, var(--shadow); overflow-x: auto; }
+.jboard { width: 100%; border-collapse: collapse; table-layout: fixed; color: #4a1b12; }
+.jboard.enter tr { animation: fadeUp 0.45s ease both; animation-delay: calc(var(--row, 0) * 0.05s); }
+.jboard th, .jboard td { border: 1px solid rgba(80, 100, 90, 0.45); height: clamp(2.6rem, 7.2vh, 5.4rem); padding: 0; text-align: center; vertical-align: middle; }
+.jboard .jcat {
+  width: 34%; padding: 0.3em 0.6em; font-weight: 700; line-height: 1.15; font-size: clamp(0.78rem, 1.6vw, 1.5rem);
+  background: linear-gradient(160deg, #a7d5bf 0%, #8fb7a2 50%, #5e8270 100%);
+  overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto;
+}
+.jboard .jprice { background: linear-gradient(140deg, #cfe7da 0%, #a9c5b6 55%, #7d978a 100%); position: relative; }
+.jboard .jprice button, .jboard .jprice.active span {
+  width: 100%; height: 100%; display: grid; place-items: center; border: 0; background: none; padding: 0;
+  font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(0.85rem, 2vw, 2rem);
+  color: #6b5a50; text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 2px;
+  position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.jboard .jprice button:disabled { cursor: default; color: #6b5a50; }
+.jboard.can-pick .jprice button { cursor: pointer; transition: background 0.15s, transform 0.12s, color 0.15s; }
+.jboard.can-pick .jprice button:hover, .jboard.can-pick .jprice button:focus-visible {
+  background: rgba(255, 255, 255, 0.45); color: #2b0d07; transform: scale(1.04); outline: none;
+}
+.jboard.can-pick .jprice button:active { transform: scale(0.96); }
+.jboard.can-pick .jprice:not(.played):not(.none) { animation: cellGlow 2.2s ease-in-out infinite; }
+.jboard .jprice.played { background: rgba(140, 165, 150, 0.18); }
+.jboard .jprice.none { background: transparent; border-color: transparent; }
+.jboard .jprice.active { background: var(--lime); }
+.jboard .jprice.active span { color: var(--navy-900); text-decoration: none; font-weight: 900; animation: beat 1s infinite; }
+.jboard .jprice .ripple { background: rgba(255, 255, 255, 0.8); }
+@media (max-width: 520px) {
+  .jboard .jcat { width: 31%; font-size: 0.72rem; padding: 0.25em 0.35em; }
+  .jboard .jprice button { font-size: 0.86rem; }
+}
+.q-cat { display: inline-block; margin-top: 12px; padding: 0.35em 0.9em; border-radius: var(--r-md); font-weight: 800; font-size: clamp(1.05rem, 2.6vw, 1.6rem);
+  color: #4a1b12; background: linear-gradient(160deg, #a7d5bf, #6f9583); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+.risk-note { text-align: center; color: var(--ink-dim); font-weight: 700; margin-top: 6px; }
+
+/* --- «Правда или миф»: флажки ------------------------------------------- */
+.flag { width: 1.6em; height: 1.9em; flex: none; overflow: visible; }
+.flag .pole { fill: #d8deea; }
+.flag .cloth { transform-origin: 8px 14px; animation: wave 2.4s ease-in-out infinite; }
+.flag.truth .cloth { fill: var(--ok); filter: drop-shadow(0 0 6px rgba(47, 227, 160, 0.6)); }
+.flag.myth .cloth { fill: var(--bad); filter: drop-shadow(0 0 6px rgba(255, 107, 132, 0.6)); }
+.flag.hidden .cloth { fill: #8796b8; }
+
+.tf-zone { display: grid; gap: 12px; margin-top: 10px; }
+.tf-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tf-btn {
+  --c: var(--ok); position: relative; overflow: hidden; display: grid; justify-items: center; gap: 8px;
+  padding: 22px 10px; border-radius: var(--r-lg); cursor: pointer; font: inherit; color: var(--ink);
+  border: 2px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent);
+  transition: transform 0.12s ease, background 0.2s, box-shadow 0.2s, opacity 0.2s; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.tf-btn.myth { --c: var(--bad); }
+.tf-btn b { font-size: 1.5rem; font-weight: 900; }
+.tf-btn .flag { width: 2.6rem; height: 3.1rem; }
+.tf-btn:active:not(:disabled) { transform: scale(0.95); }
+.tf-btn[aria-pressed="true"] { background: var(--c); color: #04131f; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent), 0 16px 40px color-mix(in srgb, var(--c) 40%, transparent); }
+.tf-btn[aria-pressed="true"] .flag .pole { fill: #04131f; }
+.tf-btn[aria-pressed="true"] .flag .cloth { fill: #fff; filter: none; }
+.tf-btn.dim { opacity: 0.5; }
+.tf-btn:disabled { cursor: default; }
+.tf-confident {
+  display: flex; align-items: center; justify-content: center; gap: 0.5em; flex-wrap: wrap; padding: 12px 14px;
+  border-radius: var(--r-md); border: 1.5px dashed rgba(255, 178, 30, 0.6); background: transparent; color: var(--ink-dim);
+  font: inherit; cursor: pointer; transition: background 0.2s, color 0.2s;
+}
+.tf-confident span { font-size: 0.85rem; color: var(--muted); }
+.tf-confident[aria-pressed="true"] { border-style: solid; background: rgba(255, 178, 30, 0.2); color: #ffe2a8; animation: pop 0.3s ease both; }
+.tf-confident[aria-pressed="true"] span { color: #ffd693; }
+.tf-confident:disabled { opacity: 0.5; cursor: default; }
+.tf-status { text-align: center; font-weight: 700; color: var(--ink-dim); }
+
+.flags-box { display: grid; gap: 14px; margin-top: 12px; }
+.flags-count { color: var(--muted); font-weight: 700; font-size: 1.1rem; }
+.flags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.flags li { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.4em 1em 0.4em 0.6em; border-radius: 999px; font-weight: 700; font-size: 1.15rem; background: var(--glass); border: 1px solid var(--line); transition: opacity 0.3s; }
+.flags li.down { opacity: 0.4; }
+.flags li.down .flag { visibility: hidden; }
+.flags li.up:not(.ok):not(.bad) .flag { animation: raise 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.flags li.ok { border-color: rgba(47, 227, 160, 0.6); background: rgba(47, 227, 160, 0.12); }
+.flags li.bad { border-color: rgba(255, 107, 132, 0.45); background: rgba(255, 107, 132, 0.08); }
+.flags li.flip { animation: flipIn 0.6s ease both; }
+.flags .fire { color: #ffd693; font-size: 0.95rem; }
+.flags .pts { font-variant-numeric: tabular-nums; color: var(--lime); }
+.flags li.bad .pts { color: var(--bad); }
+.tf-verdict { display: inline-flex; align-items: center; gap: 0.5em; justify-self: start; padding: 0.3em 0.9em 0.3em 0.5em; border-radius: var(--r-lg); font-size: clamp(2rem, 5vw, 4.4rem); font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; }
+.tf-verdict .flag { width: 1.1em; height: 1.3em; }
+.tf-verdict.truth { color: var(--ok); background: rgba(47, 227, 160, 0.12); border: 2px solid rgba(47, 227, 160, 0.55); }
+.tf-verdict.myth { color: var(--bad); background: rgba(255, 107, 132, 0.12); border: 2px solid rgba(255, 107, 132, 0.55); }
+.tf-verdict.enter { animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.tf-tally { display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 1.2rem; }
+.tf-tally .truth { color: var(--ok); }
+.tf-tally .myth { color: var(--bad); }
+.tf-tally .bar { flex: 1; height: 14px; border-radius: 999px; background: var(--bad); overflow: hidden; }
+.tf-tally .bar i { display: block; height: 100%; background: var(--ok); transition: width 0.8s cubic-bezier(0.2, 1, 0.3, 1); }
+
+/* --- Управление с экрана зала (видит только ведущий) -------------------- */
+.screen-dock { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(1100px, calc(100% - 28px)); align-items: center; opacity: 0.35; transition: opacity 0.25s; }
+.screen-dock:hover, .screen-dock:focus-within { opacity: 1; }
+.screen-dock .btn { font-size: 0.95rem; padding: 0.75em 1em; }
+.screen-dock kbd { font-family: var(--mono); font-size: 0.75em; padding: 0.1em 0.45em; border-radius: 6px; background: rgba(0, 0, 0, 0.25); }
+.dock-hint { flex: 1 1 100%; text-align: center; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+body.with-dock .app { padding-bottom: 150px; }
+
 /* --- Страницы ошибок ------------------------------------------------------ */
 .error-screen { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 18px; }
 .error-card { width: min(540px, 100%); text-align: center; display: grid; gap: 14px; justify-items: center; }
@@ -575,6 +689,10 @@ body.screen .qr-card img { width: min(100%, 26rem); }
 @keyframes beat { 50% { transform: scale(1.14); } }
 @keyframes float { 50% { transform: translateY(-8px); } }
 @keyframes shine { to { background-position: -200% center; } }
+@keyframes cellGlow { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(231, 244, 14, 0); } 50% { box-shadow: inset 0 0 0 3px rgba(231, 244, 14, 0.75); } }
+@keyframes wave { 0%, 100% { transform: skewY(0deg) scaleX(1); } 50% { transform: skewY(-4deg) scaleX(0.94); } }
+@keyframes raise { 0% { transform: translateY(60%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes flipIn { 0% { transform: rotateX(90deg); } 100% { transform: none; } }
 @keyframes phoneIn { 0% { opacity: 0; transform: translateY(40px) rotate(4deg); } 100% { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {

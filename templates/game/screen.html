@@ -37,11 +37,30 @@
           <span id="phase-pill" class="pill" data-phase="idle"><i class="dot"></i><span id="phase-label" aria-live="polite"></span></span>
           {% include 'partials/ring.html' with id='timer' size='clamp(90px, 9vw, 170px)' %}
         </div>
-        <div id="q-meta" class="meta"></div>
-        <p id="q-text" class="q-text"></p>
-        <img id="q-image" class="q-image" alt="Картинка к вопросу" hidden>
+        <div id="board-zone" class="board-zone" hidden>
+          <p id="board-title" class="board-title" aria-live="polite"></p>
+          <div id="board" class="jboard-wrap"></div>
+        </div>
+
+        <div id="q-zone">
+          <div id="q-meta" class="meta"></div>
+          <p id="q-cat" class="q-cat" hidden></p>
+          <p id="q-text" class="q-text"></p>
+          <img id="q-image" class="q-image" alt="Картинка к вопросу" hidden>
+        </div>
 
         <p id="locked-box" class="banner" hidden><span id="locked-avatar"></span><span>Первым нажал: <b id="locked-name"></b></span></p>
+
+        <div id="flags-box" class="flags-box" hidden>
+          <div id="tf-verdict" class="tf-verdict" hidden></div>
+          <div id="tf-tally" class="tf-tally" hidden>
+            <span class="t truth"><b id="tally-truth">0</b> Правда</span>
+            <span class="bar"><i id="tally-bar"></i></span>
+            <span class="t myth">Миф <b id="tally-myth">0</b></span>
+          </div>
+          <p id="flags-count" class="flags-count"></p>
+          <ul id="flags" class="flags"></ul>
+        </div>
 
         <div id="reveal-box" hidden>
           <div class="reveal"><small>Правильный ответ</small><b id="reveal-answer"></b></div>
@@ -60,6 +79,17 @@
       <ol id="scores" class="board"></ol>
     </aside>
   </div>
+
+  {% if is_host %}
+  <div id="host-dock" class="dock screen-dock" role="toolbar" aria-label="Управление игрой">
+    <button id="h-primary" class="btn primary" type="button">▶ Начать игру</button>
+    <button id="h-correct" class="btn ok" type="button" hidden>✔ Верно <kbd>1</kbd></button>
+    <button id="h-wrong" class="btn bad" type="button" hidden>✘ Неверно <kbd>2</kbd></button>
+    <button id="h-skip" class="btn" type="button" hidden>⏭ Закончить табло</button>
+    <button id="h-finish" class="btn" type="button" hidden>Завершить игру</button>
+    <span class="dock-hint">Пробел / → / кликер — <span id="h-hint">дальше</span></span>
+  </div>
+  {% endif %}
 </main>
 
 {{ config|json_script:"game-config" }}

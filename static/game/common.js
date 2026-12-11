@@ -224,6 +224,84 @@ window.Sofa = (function () {
     });
   }
 
+  var ROUND_LABEL = {
+    buzzer: 'кнопка', board: 'своя игра', truefalse: 'правда или миф',
+    sync: 'синхрон', emoji: 'эмодзи-ребус', media: 'по картинке'
+  };
+  var CHOICE_LABEL = { truth: 'Правда', myth: 'Миф' };
+
+  /**
+   * Табло «Своей игры»: строки — категории, столбцы — цены (как в презентации).
+   * opts: canPick (клетки нажимаются), onPick(cell), activeId (вопрос, который сейчас играется).
+   * Перерисовывается только при изменениях — иначе анимации перезапускались бы каждую секунду.
+   */
+  function renderJeopardy(box, board, opts) {
+    opts = opts || {};
+    var key = JSON.stringify([board, !!opts.canPick, opts.activeId || null]);
+    if (box._key === key) return;
+    var first = box._key === undefined || box._key === null;
+    box._key = key;
+    box.replaceChildren();
+    if (!board) return;
+
+    var table = el('table', 'jboard' + (opts.canPick ? ' can-pick' : '') + (first ? ' enter' : ''));
+    table.setAttribute('aria-label', 'Табло: ' + board.round_title);
+    var body = el('tbody');
+    board.categories.forEach(function (cat, row) {
+      var tr = el('tr');
+      tr.style.setProperty('--row', String(row));
+      tr.append(el('th', 'jcat', cat.name));
+      for (var i = 0; i < board.columns; i++) {
+        var cell = cat.cells[i];
+        var td = el('td', 'jprice');
+        if (!cell) {
+          td.classList.add('none');
+        } else if (cell.id === opts.activeId) {
+          td.classList.add('active');
+          td.append(el('span', '', String(cell.points)));
+        } else if (cell.played) {
+          td.classList.add('played');
+          td.setAttribute('aria-label', cat.name + ', ' + cell.points + ' — сыграно');
+        } else {
+          var b = el('button', '', String(cell.points));
+          b.type = 'button';
+          b.setAttribute('aria-label', cat.name + ' за ' + cell.points);
+          b.disabled = !opts.canPick;
+          if (opts.canPick && opts.onPick) {
+            (function (c, button) {
+              button.onclick = function (e) {
+                ripple(button, e);
+                opts.onPick(c);
+              };
+            })(cell, b);
+          }
+          td.append(b);
+        }
+        tr.append(td);
+      }
+      body.append(tr);
+    });
+    table.append(body);
+    box.append(table);
+  }
+
+  /** Флажок: kind — 'truth' (зелёный), 'myth' (красный) или null (поднят, цвет скрыт). */
+  function flag(kind) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 40 48');
+    svg.setAttribute('class', 'flag ' + (kind || 'hidden'));
+    svg.setAttribute('aria-hidden', 'true');
+    var pole = document.createElementNS(ns, 'rect');
+    pole.setAttribute('x', '4'); pole.setAttribute('y', '2'); pole.setAttribute('width', '4');
+    pole.setAttribute('height', '44'); pole.setAttribute('rx', '2'); pole.setAttribute('class', 'pole');
+    var cloth = document.createElementNS(ns, 'path');
+    cloth.setAttribute('d', 'M8 4 C 18 0, 26 10, 37 5 L 37 25 C 26 30, 18 20, 8 25 Z');
+    cloth.setAttribute('class', 'cloth');
+    svg.append(pole, cloth);
+    return svg;
+  }
+
   /** Волна от нажатия на кнопку (ev — событие клика; без координат — из центра). */
   function ripple(button, ev) {
     var rect = button.getBoundingClientRect();
@@ -323,6 +401,8 @@ window.Sofa = (function () {
 
     var library = {
       tick: function () { tone(880, 0, 0.08, 'square', 0.07); },
+      pick: function () { tone(392, 0, 0.1, 'triangle', 0.16); tone(587, 0.08, 0.1, 'triangle', 0.16); tone(784, 0.16, 0.2, 'triangle', 0.18); },
+      flag: function () { tone(1200, 0, 0.05, 'sine', 0.06); },
       start: function () { tone(523, 0, 0.12, 'triangle'); tone(784, 0.12, 0.22, 'triangle'); },
       buzz: function () { tone(440, 0, 0.12, 'sawtooth', 0.14); tone(660, 0.1, 0.24, 'sawtooth', 0.14); },
       correct: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.1, 0.26, 'triangle', 0.2); }); },
@@ -415,6 +495,10 @@ window.Sofa = (function () {
     renderChips: renderChips,
     renderBoard: renderBoard,
     renderPodium: renderPodium,
+    renderJeopardy: renderJeopardy,
+    flag: flag,
+    ROUND_LABEL: ROUND_LABEL,
+    CHOICE_LABEL: CHOICE_LABEL,
     ripple: ripple,
     confetti: confetti,
     sound: sound,

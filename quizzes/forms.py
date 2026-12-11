@@ -107,7 +107,7 @@ class PptxImportForm(forms.Form):
 class RoundForm(forms.ModelForm):
     class Meta:
         model = Round
-        fields = ('title', 'round_type', 'time_limit', 'points')
+        fields = ('title', 'round_type', 'time_limit', 'points', 'wrong_penalty')
         widgets = {
             'title': forms.TextInput(attrs={'placeholder': 'Например, «Разминка»'}),
             'time_limit': forms.NumberInput(attrs={'min': 1, 'max': 600}),
@@ -115,6 +115,9 @@ class RoundForm(forms.ModelForm):
         }
         help_texts = {
             'round_type': 'Кнопка — кто первый нажал, тот и отвечает вслух, ведущий решает «верно/неверно». '
+                          'Своя игра — табло «категория × цена»: игрок выбирает вопрос с телефона, '
+                          'отвечает кнопкой; очки вопроса = цена. '
+                          'Правда или миф — игроки поднимают флажок «Правда» или «Миф» (можно рискнуть ×2). '
                           'В остальных типах игроки пишут ответ, он проверяется автоматически.',
         }
 
@@ -138,8 +141,9 @@ class QuestionForm(forms.ModelForm):
 
     class Meta:
         model = Question
-        fields = ('text', 'image', 'correct_answer', 'acceptable_answers', 'points', 'time_limit')
+        fields = ('category', 'text', 'image', 'correct_answer', 'acceptable_answers', 'points', 'time_limit')
         widgets = {
+            'category': forms.TextInput(attrs={'placeholder': 'Только для «Своей игры», например «Мемы»'}),
             'text': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Текст вопроса или эмодзи-ребус'}),
             'correct_answer': forms.TextInput(attrs={'placeholder': 'Правильный ответ'}),
             'points': forms.NumberInput(attrs={'min': 0, 'max': 10000, 'placeholder': 'как в раунде'}),

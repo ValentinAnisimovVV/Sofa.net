@@ -211,10 +211,28 @@ class HostConsumer(BaseGameConsumer):
 
     async def action_open_question(self, data):
         session, question = await db(services.open_question)(self.session_id)
-        schedule_expiry(self.session_id, question.id, session.deadline)
+        if question is not None:
+            schedule_expiry(self.session_id, question.id, session.deadline)
         await publish_state(self.session_id)
 
     action_next_question = action_open_question
+
+    async def action_pick_question(self, data):
+        """Ведущий выбирает клетку на табло (например, за игрока, который замешкался)."""
+        session, question = await db(services.pick_question)(self.session_id, _to_int(data.get('question_id')))
+        schedule_expiry(self.session_id, question.id, session.deadline)
+        await publish_state(self.session_id)
+
+    async def action_skip_round(self, data):
+        """Закончить табло досрочно и сразу перейти дальше."""
+        await db(services.skip_round)(self.session_id)
+        try:
+            session, question = await db(services.open_question)(self.session_id)
+            if question is not None:
+                schedule_expiry(self.session_id, question.id, session.deadline)
+        except GameError:
+            pass  # вопросов больше нет — ведущий завершит игру
+        await publish_state(self.session_id)
 
     async def action_reveal(self, data):
         await db(services.reveal_question)(self.session_id)
@@ -320,8 +338,24 @@ class PlayerConsumer(CodeRoomConsumer):
 
     async def action_submit_answer(self, data):
         self._require_joined()
-        await db(services.submit_answer)(self.session_id, self.player_id, data.get('text'))
-        await self.send_json({'type': 'answer_saved'})
+        answer = await db(services.submit_answer)(
+            self.session_id, self.player_id, data.get('text'), bool(data.get('confident')),
+        )
+        await self.send_json({
+            'type': 'answer_saved', 'question_id': answer.question_id,
+            'text': answer.text, 'confident': answer.confident,
+        })
+        hurry = await db(services.hurry_if_all_answered)(self.session_id)
+        if hurry is not None:
+            schedule_expiry(self.session_id, hurry[0], hurry[1])
+        await publish_state(self.session_id)
+
+    async def action_pick_question(self, data):
+        self._require_joined()
+        session, question = await db(services.pick_question)(
+            self.session_id, _to_int(data.get('question_id')), self.player_id,
+        )
+        schedule_expiry(self.session_id, question.id, session.deadline)
         await publish_state(self.session_id)
 
     async def game_kicked(self, event):
@@ -330,4 +364,8 @@ class PlayerConsumer(CodeRoomConsumer):
 
 
 class ScreenConsumer(CodeRoomConsumer):
-    """Экран для зала (проектор): только смотрит. Действий нет, ответы игроков не приходят."""
+    """Экран для зала (проектор): только смотрит, ответы игроков не приходят.
+
+    Если экран открыл сам ведущий, страница отдельно подключается к сокету ведущего
+    (/ws/host/…) — там проверяется владелец, и через него идут кнопки управления.
+    """
