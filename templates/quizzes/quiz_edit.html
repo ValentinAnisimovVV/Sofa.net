@@ -5,6 +5,7 @@
 {% block content %}
 <main class="app">
   {% include 'partials/topbar.html' %}
+  {% if problems %}{% include 'partials/steps.html' with step=2 %}{% else %}{% include 'partials/steps.html' with step=3 %}{% endif %}
 
   <div class="page-head">
     <div>
@@ -35,7 +36,7 @@
             <div class="round-title">
               <h3>{{ round.title }}</h3>
               <div class="meta">
-                <span class="tag lime">{{ round.get_round_type_display }}</span>
+                <span class="tag lime">{{ round.type_icon }} {{ round.get_round_type_display }}</span>
                 <span class="tag">{{ round.time_limit }} сек</span>
                 <span class="tag">{{ round.points }} очков</span>
                 {% if round.wrong_penalty %}<span class="tag bad">штраф за ошибку</span>{% endif %}
@@ -69,8 +70,9 @@
         </article>
       {% empty %}
         <div class="card empty">
-          <p>В квизе ещё нет раундов.</p>
-          {% if not in_play %}<p style="margin-top:14px"><a class="btn primary" href="{% url 'round_create' quiz.id %}">Добавить первый раунд</a></p>{% endif %}
+          <p>В квизе ещё нет раундов. Раунд — это набор вопросов одного вида:
+            «Своя игра», «Правда или миф», эмодзи-ребусы и другие.</p>
+          {% if not in_play %}<p style="margin-top:14px"><a class="btn primary" href="{% url 'round_create' quiz.id %}">Выбрать тип первого раунда</a></p>{% endif %}
         </div>
       {% endfor %}
     </section>
@@ -82,6 +84,8 @@
           <ul class="problems">{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
         {% else %}
           <p class="ready">✔ Всё в порядке — квиз можно запускать</p>
+          <p class="note" style="margin-top:6px">Нажмите «▶ Запустить игру»: появится QR-код, гости отсканируют его телефонами.
+            Экран для зала откроете кнопкой «📺» на пульте.</p>
         {% endif %}
       </div>
 

@@ -21,6 +21,8 @@ staticfiles/
 # Секреты боевого сервера
 .env.production
 deploy/certbot/
+# Резервные копии базы и картинок (deploy/backup.sh)
+backups/
 
 # IDE
 .idea/

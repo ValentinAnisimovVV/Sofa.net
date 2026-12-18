@@ -8,6 +8,7 @@
   <form id="join" class="card pad join-card" hidden>
     {% include 'partials/wordmark.html' %}
     <h1>{{ session.quiz.title }}</h1>
+{% if xmas %}{% include 'partials/xmas_greeting.html' %}{% endif %}
     <p class="muted">Введите ник — и вы в игре. Код комнаты:</p>
     <div class="code-tiles small" aria-label="Код комнаты {{ session.join_code }}">{% for ch in session.join_code %}<span>{{ ch }}</span>{% endfor %}</div>
     <label for="nickname" class="sr-only">Ваш ник</label>
@@ -23,7 +24,7 @@
     </header>
 
     <section id="finished" class="card pad" hidden>
-      <h1>Игра завершена 🎉</h1>
+      <h1>Игра завершена {% if xmas %}🎄{% else %}🎉{% endif %}</h1>
       <p id="my-place" class="place-line"></p>
       <div id="podium" class="podium"></div>
     </section>

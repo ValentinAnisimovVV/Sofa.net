@@ -5,17 +5,24 @@
 {% block content %}
 <main class="app">
   {% include 'partials/topbar.html' %}
+  {% include 'partials/steps.html' with step=1 %}
   {% include 'partials/messages.html' %}
 
   <form class="card pad editor-card stack" method="post" novalidate>
     {% csrf_token %}
-    <h1>Новый квиз</h1>
-    <p class="muted">Сначала название, потом добавите раунды и вопросы.
-      Есть готовая презентация? <a href="{% url 'quiz_import' %}">Загрузите .pptx</a>.</p>
+    <h1>Новый квиз <span class="theme-toggle-preview" aria-hidden="true">🎄</span></h1>
+    <p class="muted">Квиз — это несколько раундов с вопросами. Сначала дайте ему название,
+      на следующем шаге выберете тип первого раунда и впишете вопросы.</p>
+    <p class="muted">Уже есть презентация с вопросами? <a href="{% url 'quiz_import' %}">Загрузите .pptx</a> — раунды создадутся сами.</p>
     {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-    {% for field in form %}{% include 'partials/field.html' %}{% endfor %}
+    {% with field=form.title %}{% include 'partials/field.html' %}{% endwith %}
+    {% with field=form.description %}{% include 'partials/field.html' %}{% endwith %}
+    <div class="theme-check">
+      {% with field=form.christmas %}{% include 'partials/field.html' %}{% endwith %}
+    </div>
+    {% with field=form.is_public %}{% include 'partials/field.html' %}{% endwith %}
     <div class="form-actions">
-      <button class="btn primary" type="submit">Создать и добавить раунд →</button>
+      <button class="btn primary" type="submit">Дальше: первый раунд →</button>
       <a class="btn" href="{% url 'quiz_list' %}">Отмена</a>
     </div>
   </form>

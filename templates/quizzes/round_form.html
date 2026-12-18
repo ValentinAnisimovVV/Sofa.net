@@ -1,10 +1,12 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Sofa.net — {% if is_new %}новый раунд{% else %}{{ round.title }}{% endif %}{% endblock %}
 {% block body_class %}host{% endblock %}
 
 {% block content %}
 <main class="app">
   {% include 'partials/topbar.html' %}
+  {% include 'partials/steps.html' with step=2 %}
 
   <div class="page-head">
     <div>
@@ -16,63 +18,107 @@
   {% include 'partials/messages.html' %}
   {% if in_play %}<p class="notice warn">Сейчас по этому квизу идёт игра — сохранить изменения можно будет после её завершения.</p>{% endif %}
 
-  <form method="post" enctype="multipart/form-data" novalidate class="stack">
+  <form id="round-editor" class="stack round-editor" method="post" enctype="multipart/form-data" novalidate
+        data-type="{{ current_type }}" data-board-points="{{ board_points|join:',' }}">
     {% csrf_token %}
 
-    <section class="card pad">
-      <h2>Раунд</h2>
+    <section class="card pad stack" aria-labelledby="round-title">
+      <h2 id="round-title">1. Тип и настройки раунда</h2>
       {% for error in round_form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+
+      <fieldset class="type-picker">
+        <legend>Как гости отвечают</legend>
+        {% for radio in round_form.round_type %}
+          <label class="type-opt">
+            {{ radio.tag }}
+            <span class="type-opt-body">
+              {% for card in type_cards %}{% if card.key == radio.data.value %}<span class="ico" aria-hidden="true">{{ card.icon }}</span><b>{{ card.name }}</b>{% endif %}{% endfor %}
+            </span>
+          </label>
+        {% endfor %}
+        {% for error in round_form.round_type.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+      </fieldset>
+
+      {% for card in type_cards %}
+        <div class="type-hint" data-for="{{ card.key }}">
+          <span class="ico" aria-hidden="true">{{ card.icon }}</span>
+          <div>
+            <p><b>Как играют.</b> {{ card.how }}</p>
+            <p><b>Что заполнить.</b> {{ card.fill }}</p>
+          </div>
+        </div>
+      {% endfor %}
+
       <div class="form-grid">
         {% with field=round_form.title %}{% include 'partials/field.html' %}{% endwith %}
-        {% with field=round_form.round_type %}{% include 'partials/field.html' %}{% endwith %}
         {% with field=round_form.time_limit %}{% include 'partials/field.html' %}{% endwith %}
         {% with field=round_form.points %}{% include 'partials/field.html' %}{% endwith %}
-        {% with field=round_form.wrong_penalty %}{% include 'partials/field.html' %}{% endwith %}
+        <div class="only-judged">{% with field=round_form.wrong_penalty %}{% include 'partials/field.html' %}{% endwith %}</div>
       </div>
     </section>
 
-    <section aria-labelledby="questions-title" class="stack">
+    {# Табло «Своей игры»: рисует round_editor.js поверх тех же полей вопросов. #}
+    <section id="board-editor" class="card pad stack board-editor" aria-labelledby="board-title" hidden>
       <div class="section-head">
-        <h2 id="questions-title">Вопросы</h2>
-        <p class="muted">Для «Кнопки» и «Своей игры» правильный ответ необязателен — он подсказка для ведущего.
-          В «Своей игре» заполните категорию и очки (цену) — из них строится табло.
-          В «Правде или мифе» ответ — «Правда» или «Миф».</p>
+        <h2 id="board-title">2. Табло</h2>
+        <button type="button" class="btn small" data-action="list-view">☰ Показать списком</button>
       </div>
+      <p class="muted">Строки — темы, столбцы — цены. Впишите названия тем и нажмите на клетку, чтобы добавить вопрос.
+        Цена клетки — сколько очков получит игрок.</p>
+      <p id="board-warning" class="notice warn" hidden></p>
+      <div class="beditor-wrap"><table id="beditor" class="beditor"></table></div>
+      <ul class="beditor-legend" aria-label="Обозначения">
+        <li><i class="sw is-filled"></i>есть вопрос</li>
+        <li><i class="sw is-empty"></i>пусто — клетки не будет на табло</li>
+        <li><i class="sw is-error"></i>есть ошибка</li>
+      </ul>
+    </section>
+
+    <section id="q-list-section" class="stack" aria-labelledby="questions-title">
+      <div class="section-head">
+        <h2 id="questions-title">2. Вопросы</h2>
+        <button type="button" class="btn small only-board-js" data-action="board-view" hidden>▦ Показать табло</button>
+      </div>
+      <p class="muted q-section-hint">
+        <span class="lbl h-judged">Ответ необязателен — это подсказка для вас.</span>
+        <span class="lbl h-truefalse">У каждого утверждения отметьте: правда или миф.</span>
+        <span class="lbl h-text">Ответ проверяется сам: регистр, «ё» и знаки препинания не важны. Добавьте и другие написания, которые тоже засчитать.</span>
+        <span class="only-board">В «Своей игре» заполните тему и очки (цену) — из них строится табло.</span>
+      </p>
       {{ formset.management_form }}
       {% for error in formset.non_form_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
 
-      {% for form in formset %}
-        <fieldset class="card pad q-card{% if form.errors %} has-error{% endif %}">
-          <legend class="sr-only">Вопрос {{ forloop.counter }}</legend>
-          {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
-          {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-          <div class="q-card-head">
-            <span class="h-sm">{% if form.instance.pk %}Вопрос {{ forloop.counter }}{% else %}Новый вопрос{% endif %}</span>
-            {% if form.instance.pk %}
-              <label class="q-delete">{{ form.DELETE }} Удалить вопрос</label>
-            {% endif %}
-          </div>
-          {% with field=form.category %}{% include 'partials/field.html' %}{% endwith %}
-          {% with field=form.text %}{% include 'partials/field.html' %}{% endwith %}
-          <div class="form-grid">
-            {% with field=form.correct_answer %}{% include 'partials/field.html' %}{% endwith %}
-            {% with field=form.acceptable_answers %}{% include 'partials/field.html' %}{% endwith %}
-          </div>
-          <div class="form-grid small-fields">
-            {% with field=form.image %}{% include 'partials/field.html' %}{% endwith %}
-            {% with field=form.points %}{% include 'partials/field.html' %}{% endwith %}
-            {% with field=form.time_limit %}{% include 'partials/field.html' %}{% endwith %}
-            {% with field=form.ORDER %}{% include 'partials/field.html' %}{% endwith %}
-          </div>
-        </fieldset>
-      {% endfor %}
+      <div id="q-list" class="stack">
+        {% for form in formset %}
+          {% include 'quizzes/partials/question_card.html' with number=forloop.counter %}
+        {% endfor %}
+      </div>
+      <button type="button" id="add-question" class="btn add-question" hidden>＋ Добавить вопрос</button>
     </section>
 
+    <template id="q-template">{% include 'quizzes/partials/question_card.html' with form=formset.empty_form number='' %}</template>
+
+    <dialog id="cell-dialog" class="cell-dialog" aria-labelledby="cell-dialog-title">
+      <div class="cell-dialog-head">
+        <h2 id="cell-dialog-title"></h2>
+        <button type="button" class="btn small" data-action="close-cell" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="cell-dialog-body"></div>
+      <div class="cell-dialog-foot">
+        <button type="button" class="btn primary" data-action="close-cell">Готово</button>
+        <button type="button" class="btn bad" data-action="clear-cell">Очистить клетку</button>
+      </div>
+    </dialog>
+
     <div class="dock">
-      <button class="btn primary" type="submit" {% if in_play %}disabled{% endif %}>Сохранить</button>
-      <button class="btn" type="submit" name="add_more" value="1" {% if in_play %}disabled{% endif %}>Сохранить и добавить вопрос</button>
+      <button class="btn primary" type="submit" {% if in_play %}disabled{% endif %}>Сохранить раунд</button>
+      <noscript><button class="btn" type="submit" name="add_more" value="1" {% if in_play %}disabled{% endif %}>Сохранить и добавить вопрос</button></noscript>
       <a class="btn" href="{% url 'quiz_edit' quiz.id %}">Отмена</a>
     </div>
   </form>
 </main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'sofa/round_editor.js' %}"></script>
 {% endblock %}

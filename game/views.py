@@ -96,6 +96,7 @@ def host_screen(request, session_id):
     join_url, local_only = _join_info(request, session)
     return render(request, 'game/host.html', {
         'session': session,
+        'xmas': session.quiz.christmas,
         'qr': _qr_base64(join_url),
         'join_url': join_url,
         'local_only': local_only,
@@ -121,6 +122,7 @@ def room_screen(request, join_code):
         config['hostWsPath'] = f'/ws/host/{session.id}/'
     return render(request, 'game/screen.html', {
         'session': session,
+        'xmas': session.quiz.christmas,
         'qr': _qr_base64(join_url),
         'join_url': join_url,
         'is_host': is_host,
@@ -135,5 +137,6 @@ def player_screen(request, join_code):
     )
     return render(request, 'game/player.html', {
         'session': session,
+        'xmas': session.quiz.christmas,
         'config': {'code': session.join_code, 'wsPath': f'/ws/play/{session.join_code}/'},
     })

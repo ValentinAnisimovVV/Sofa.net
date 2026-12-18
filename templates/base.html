@@ -1,5 +1,5 @@
 {% load static %}<!DOCTYPE html>
-<html lang="ru" class="{% block html_class %}{% endblock %}">
+<html lang="ru" class="{% block html_class %}{% endblock %}{% if xmas %} theme-xmas{% endif %}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,11 +15,14 @@
   <meta property="og:locale" content="ru_RU">
   <link rel="icon" type="image/svg+xml" href="{% static 'brand/favicon.svg' %}">
   <link rel="stylesheet" href="{% static 'game/game.css' %}">
+  {% if xmas or xmas_assets %}<link rel="stylesheet" href="{% static 'game/xmas.css' %}">{% endif %}
+  {% block head_extra %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
   {% block content %}{% endblock %}
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   {% block scripts %}{% endblock %}
+  {% if xmas or xmas_assets %}<script src="{% static 'game/xmas.js' %}"></script>{% endif %}
 </body>
 </html>

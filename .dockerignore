@@ -13,6 +13,8 @@ media
 staticfiles
 logs
 deploy/certbot
+# Резервные копии (deploy/backup.sh): дампы базы не должны попасть в образ
+backups
 *.log
 # Презентации загружаются через сайт, в образ им незачем
 *.pptx

@@ -41,6 +41,18 @@ class BoardRoundTests(TestCase):
         services.start_game(self.session.id)
         self.sid = self.session.id
 
+    def test_board_columns_follow_prices(self):
+        """У темы без вопроса за 200 клетка 400 стоит во втором столбце, как в редакторе."""
+        self.cells[('Мемы', 200)].delete()
+        services.open_question(self.sid)
+        board = services.build_state(self.sid)['board']
+        memes, football = board['categories']
+        self.assertIsNone(memes['cells'][0])
+        self.assertEqual(memes['cells'][1]['points'], 400)
+        self.assertEqual([c['points'] for c in football['cells']], [200, 400])
+        self.assertEqual(board['columns'], 2)
+        self.assertEqual(board['left'], 3)
+
     def test_board_phase_and_state(self):
         session, question = services.open_question(self.sid)
         self.assertIsNone(question)

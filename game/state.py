@@ -54,12 +54,20 @@ def _board_block(session: GameSession) -> Optional[Dict[str, Any]]:
         categories[index[name]]['cells'].append({'id': q.id, 'points': points, 'played': q.id in played})
     for category in categories:
         category['cells'].sort(key=lambda cell: cell['points'])
+    left = sum(1 for c in categories for cell in c['cells'] if not cell['played'])
+    # Столбцы — цены, как в редакторе: у темы без вопроса за 300 на месте 300 пустая клетка (None).
+    # Если у темы две клетки с одной ценой, раскладка по ценам невозможна — клетки идут подряд.
+    prices = sorted({cell['points'] for c in categories for cell in c['cells']})
+    if all(len({cell['points'] for cell in c['cells']}) == len(c['cells']) for c in categories):
+        for category in categories:
+            by_price = {cell['points']: cell for cell in category['cells']}
+            category['cells'] = [by_price.get(price) for price in prices]
     chooser = session.chooser
     return {
         'round_title': round_.title,
         'categories': categories,
         'columns': max((len(c['cells']) for c in categories), default=0),
-        'left': sum(1 for c in categories for cell in c['cells'] if not cell['played']),
+        'left': left,
         'chooser': {'player_id': chooser.id, 'nickname': chooser.nickname} if chooser else None,
     }
 

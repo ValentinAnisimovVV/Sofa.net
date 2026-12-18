@@ -1,0 +1,5 @@
+<ol class="steps-bar" aria-label="Как создать квиз">
+  <li class="{% if step == 1 %}current{% else %}done{% endif %}"{% if step == 1 %} aria-current="step"{% endif %}><span class="n">1</span><span><b>Название</b><small>и оформление квиза</small></span></li>
+  <li class="{% if step == 2 %}current{% elif step > 2 %}done{% endif %}"{% if step == 2 %} aria-current="step"{% endif %}><span class="n">2</span><span><b>Раунды и вопросы</b><small>выберите тип, заполните</small></span></li>
+  <li class="{% if step == 3 %}current{% endif %}"{% if step == 3 %} aria-current="step"{% endif %}><span class="n">3</span><span><b>Запуск</b><small>QR-код для гостей</small></span></li>
+</ol>

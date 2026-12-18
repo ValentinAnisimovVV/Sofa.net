@@ -1,0 +1,141 @@
+/* ==========================================================================
+   Новогоднее оформление квиза (галочка «Новогоднее оформление» у квиза).
+   Все правила — только под html.theme-xmas: файл можно подключать и без темы
+   (страница создания квиза включает тему на лету, для предпросмотра).
+   Снег и гирлянду рисует static/game/xmas.js, конфетти и звуки — common.js.
+   ========================================================================== */
+
+html.theme-xmas {
+  /* Акцент вместо лайма — тёплое золото; остальные компоненты берут его из переменных. */
+  --lime: #ffd24a;
+  --lime-hi: #ffe28a;
+  --lime-glow: rgba(255, 210, 74, 0.42);
+  --lime-soft: rgba(255, 210, 74, 0.14);
+  --navy-950: #050d1c;
+  --xmas-red: #e8414f;
+  --xmas-red-dark: #a3172a;
+  --xmas-green: #1fa35c;
+  --xmas-pine: #0d3b2a;
+  --xmas-snow: #f4f9ff;
+  --bad: #ff7a8a;
+}
+
+/* --- Фон: зимняя ночь, хвоя и тёплые огоньки ----------------------------- */
+html.theme-xmas .bg {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.9), transparent 60%),
+    radial-gradient(1px 1px at 28% 8%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1.5px 1.5px at 46% 22%, rgba(255, 255, 255, 0.8), transparent 60%),
+    radial-gradient(1px 1px at 63% 12%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(2px 2px at 78% 26%, rgba(255, 236, 170, 0.9), transparent 60%),
+    radial-gradient(1px 1px at 90% 6%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1.5px 1.5px at 6% 44%, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1px 1px at 96% 40%, rgba(255, 255, 255, 0.6), transparent 60%),
+    linear-gradient(180deg, #0a1b3a 0%, #061328 45%, #04150f 100%);
+}
+html.theme-xmas .bg span:nth-child(1) { background: rgba(232, 65, 79, 0.3); }
+html.theme-xmas .bg span:nth-child(2) { background: rgba(31, 163, 92, 0.36); }
+html.theme-xmas .bg span:nth-child(3) { background: rgba(255, 210, 74, 0.2); }
+
+/* Сугробы внизу экрана */
+html.theme-xmas body::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 70px; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 100% at 10% 100%, rgba(236, 244, 255, 0.16) 0 60%, transparent 61%),
+    radial-gradient(50% 90% at 45% 100%, rgba(236, 244, 255, 0.12) 0 60%, transparent 61%),
+    radial-gradient(55% 100% at 85% 100%, rgba(236, 244, 255, 0.15) 0 60%, transparent 61%);
+}
+
+/* --- Снег (canvas из xmas.js) и гирлянда --------------------------------- */
+.xmas-snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+html:not(.theme-xmas) .xmas-snow, html:not(.theme-xmas) .xmas-garland { display: none; }
+
+.xmas-garland { position: fixed; top: 0; left: 0; width: 100%; height: 46px; z-index: 40; pointer-events: none; overflow: visible; }
+.xmas-garland .wire { fill: none; stroke: #1d3b2c; stroke-width: 2.2; }
+.xmas-garland .cap { fill: #3d4a44; }
+.xmas-garland .bulb { animation: twinkle 2.4s ease-in-out infinite; }
+.xmas-garland .bulb.c0 { fill: #ff4d5e; filter: drop-shadow(0 0 6px #ff4d5e); }
+.xmas-garland .bulb.c1 { fill: #ffd24a; filter: drop-shadow(0 0 6px #ffd24a); animation-delay: 0.6s; }
+.xmas-garland .bulb.c2 { fill: #39d98a; filter: drop-shadow(0 0 6px #39d98a); animation-delay: 1.2s; }
+.xmas-garland .bulb.c3 { fill: #5aa8ff; filter: drop-shadow(0 0 6px #5aa8ff); animation-delay: 1.8s; }
+html.theme-xmas body { padding-top: 22px; }
+html.theme-xmas.screen body { padding-top: 30px; }
+
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* --- Карточки со снежной шапкой ------------------------------------------ */
+html.theme-xmas .card { position: relative; border-color: rgba(255, 255, 255, 0.18); }
+html.theme-xmas .card.pad::before,
+html.theme-xmas .round-card::before,
+html.theme-xmas .quiz-card::before {
+  content: ""; position: absolute; left: 22px; right: 22px; top: -7px; height: 15px; pointer-events: none;
+  border-radius: 10px 10px 4px 4px;
+  background:
+    radial-gradient(circle at 50% 0, var(--xmas-snow) 0 7px, transparent 7.5px) 0 5px / 24px 10px repeat-x,
+    linear-gradient(180deg, #ffffff, #e4eefc) top / 100% 8px no-repeat;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
+}
+/* В диалоге и на маленьких вложенных карточках шапка лишняя */
+html.theme-xmas .q-card::before, html.theme-xmas dialog .card::before { display: none; }
+
+/* --- Акценты -------------------------------------------------------------- */
+html.theme-xmas .btn.primary {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0));
+}
+html.theme-xmas .round-num, html.theme-xmas .step-num {
+  background: radial-gradient(circle at 35% 30%, #ff8a95, var(--xmas-red) 55%, var(--xmas-red-dark));
+  color: #fff; box-shadow: 0 6px 18px rgba(232, 65, 79, 0.45), inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+}
+html.theme-xmas .pill[data-phase="open"] { border-color: rgba(255, 210, 74, 0.6); }
+html.theme-xmas .tag.lime { border-color: rgba(255, 210, 74, 0.45); }
+html.theme-xmas .board li.me { border-color: rgba(255, 210, 74, 0.6); }
+html.theme-xmas .wordmark svg { color: var(--xmas-red); filter: drop-shadow(0 0 12px rgba(232, 65, 79, 0.55)); }
+html.theme-xmas .wordmark b { color: var(--lime); }
+
+/* Кнопка «ЖМИ!» — ёлочный шар */
+html.theme-xmas .buzz[data-state="ready"] {
+  background: radial-gradient(circle at 34% 28%, #ffb3ba 0%, var(--xmas-red) 50%, var(--xmas-red-dark) 100%);
+  color: #fff;
+}
+html.theme-xmas .buzz[data-state="ready"]::before {
+  /* петелька шара */
+  content: ""; position: absolute; top: 4%; left: 50%; width: 18%; height: 7%; transform: translateX(-50%);
+  border-radius: 6px 6px 3px 3px; background: linear-gradient(90deg, #b8892a, #ffe28a, #b8892a);
+}
+
+/* Табло «Своей игры» — красно-зелёная коробка с подарком */
+html.theme-xmas .jboard-wrap { background: #fff8ef; box-shadow: 0 0 0 clamp(5px, 0.8vw, 10px) var(--xmas-red), var(--shadow); }
+html.theme-xmas .jboard .jcat { background: linear-gradient(160deg, #3fbf7f 0%, #23905a 55%, #14653f 100%); color: #fff; }
+html.theme-xmas .jboard .jprice { background: linear-gradient(140deg, #fff3d6 0%, #ffe2a6 55%, #f3c66d 100%); }
+html.theme-xmas .jboard .jprice.none { background: transparent; }
+html.theme-xmas .jboard .jprice.played { background: rgba(243, 198, 109, 0.18); }
+html.theme-xmas .jboard .jprice button { color: #7a2a12; }
+html.theme-xmas .jboard .jprice.active { background: var(--xmas-red); }
+html.theme-xmas .jboard .jprice.active span { color: #fff; }
+html.theme-xmas .q-cat { color: #fff; background: linear-gradient(160deg, #3fbf7f, #14653f); }
+
+/* --- Лобби: поздравление и ёлка ------------------------------------------- */
+.xmas-greeting { display: inline-flex; align-items: center; gap: 0.5em; font-weight: 800; font-size: 1.2rem; color: var(--lime); }
+.xmas-tree { display: inline-block; font-size: 1.7em; animation: float 2.6s ease-in-out infinite; filter: drop-shadow(0 0 14px rgba(57, 217, 138, 0.55)); }
+body.screen .xmas-greeting { font-size: clamp(1.4rem, 2.4vw, 2.6rem); }
+.join-card .xmas-greeting { justify-self: center; }
+html.theme-xmas .qr-card img { box-shadow: 0 0 0 6px var(--xmas-red), 0 0 0 12px var(--xmas-snow), var(--shadow); }
+
+/* --- Пьедестал: шапка Деда Мороза у победителя ---------------------------- */
+html.theme-xmas .step[data-place="1"] {
+  background: linear-gradient(180deg, rgba(232, 65, 79, 0.38), rgba(232, 65, 79, 0.06));
+  border-color: rgba(255, 140, 150, 0.6);
+}
+.xmas-hat-wrap { position: relative; display: inline-block; margin-top: 1.4em; }
+.xmas-hat { position: absolute; left: 50%; bottom: 62%; width: 3.6em; height: 3em; transform: translateX(-40%) rotate(14deg); pointer-events: none; }
+.xmas-hat .cone { fill: var(--xmas-red, #e8414f); }
+.xmas-hat .fur, .xmas-hat .pom { fill: #fff; }
+
+/* --- Редактор: превью темы ----------------------------------------------- */
+.theme-toggle-preview { display: none; }
+html.theme-xmas .theme-toggle-preview { display: inline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snow { display: none; }
+  .xmas-garland .bulb, .xmas-tree { animation: none; }
+}

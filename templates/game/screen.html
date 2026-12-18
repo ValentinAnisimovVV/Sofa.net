@@ -24,6 +24,7 @@
       </div>
       <div class="lobby-side">
         <h1>{{ session.quiz.title }}</h1>
+{% if xmas %}{% include 'partials/xmas_greeting.html' %}{% endif %}
         <h2>Сканируйте код и подключайтесь <span id="player-count" class="count"></span></h2>
         <div id="lobby-players" class="chips big"></div>
       </div>
@@ -69,7 +70,7 @@
       </section>
 
       <section id="finished" class="card pad" hidden>
-        <h1>Итоги игры 🎉</h1>
+        <h1>Итоги игры {% if xmas %}🎄{% else %}🎉{% endif %}</h1>
         <div id="podium" class="podium"></div>
       </section>
     </div>

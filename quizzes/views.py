@@ -19,6 +19,7 @@ from .forms import (
 )
 from .models import Question, Quiz, Round
 from .pptx_import import PptxImportError, import_quiz
+from .round_types import ROUND_TYPE_INFO, round_type_cards
 
 # Разбор большой презентации — заметная работа для сервера: не больше стольких новых квизов в час.
 IMPORTS_PER_HOUR = 10
@@ -67,9 +68,14 @@ def quiz_create(request):
             quiz = form.save(commit=False)
             quiz.author = request.user
             quiz.save()
-            messages.success(request, 'Квиз создан. Добавьте первый раунд.')
+            messages.success(request, 'Квиз создан! Теперь выберите, каким будет первый раунд.')
             return redirect('round_create', quiz_pk=quiz.pk)
-    return render(request, 'quizzes/quiz_create.html', {'form': form})
+    # Файлы темы грузим всегда: галочка «Новогоднее оформление» сразу показывает, как это будет выглядеть.
+    return render(request, 'quizzes/quiz_create.html', {
+        'form': form,
+        'xmas': bool(form['christmas'].value()),
+        'xmas_assets': True,
+    })
 
 
 @login_required
@@ -122,6 +128,8 @@ def quiz_edit(request, pk):
         'problems': quiz.validation_problems(),
         'in_play': in_play(quiz),
         'can_add_round': quiz.rounds.count() < MAX_ROUNDS_PER_QUIZ,
+        'xmas': quiz.christmas,
+        'xmas_assets': True,
     })
 
 
@@ -156,6 +164,7 @@ def quiz_copy(request, pk):
         copy = Quiz.objects.create(
             title=f'{source.title} (копия)'[:200],
             description=source.description,
+            christmas=source.christmas,
             author=request.user,
             is_public=False,
         )
@@ -225,17 +234,36 @@ def _round_editor(request, quiz, round_):
         'round_form': round_form,
         'formset': formset,
         'in_play': in_play(quiz),
+        'type_info': ROUND_TYPE_INFO,
+        'type_cards': round_type_cards(),
+        'current_type': round_form['round_type'].value() or round_.round_type,
+        'board_points': [100, 200, 300, 400, 500],
+        'xmas': quiz.christmas,
     })
 
 
 @login_required
 @require_http_methods(['GET', 'POST'])
 def round_create(request, quiz_pk):
+    """Новый раунд в два шага: сначала тип (карточки), потом форма под этот тип."""
     quiz = _own_quiz(request, quiz_pk)
     if quiz.rounds.count() >= MAX_ROUNDS_PER_QUIZ:
         messages.error(request, f'В квизе может быть не больше {MAX_ROUNDS_PER_QUIZ} раундов.')
         return redirect('quiz_edit', pk=quiz.pk)
-    return _round_editor(request, quiz, Round(quiz=quiz))
+    round_type = request.GET.get('type', '')
+    if request.method == 'GET' and round_type not in ROUND_TYPE_INFO:
+        return render(request, 'quizzes/round_type_choose.html', {
+            'quiz': quiz,
+            'type_cards': round_type_cards(),
+            'round_number': quiz.rounds.count() + 1,
+            'xmas': quiz.christmas,
+        })
+    round_ = Round(quiz=quiz)
+    if round_type in ROUND_TYPE_INFO:
+        round_.round_type = round_type
+        for name, value in ROUND_TYPE_INFO[round_type]['defaults'].items():
+            setattr(round_, name, value)
+    return _round_editor(request, quiz, round_)
 
 
 @login_required

@@ -14,7 +14,7 @@ def _style(form):
     """Единый вид полей: класс .field для текстовых полей и списков."""
     for field in form.fields.values():
         widget = field.widget
-        if isinstance(widget, (forms.CheckboxInput, forms.ClearableFileInput)):
+        if isinstance(widget, (forms.CheckboxInput, forms.ClearableFileInput, forms.RadioSelect)):
             continue
         widget.attrs.setdefault('class', 'field')
 
@@ -56,9 +56,18 @@ class LinesField(forms.CharField):
 class QuizForm(forms.ModelForm):
     class Meta:
         model = Quiz
-        fields = ('title', 'description', 'is_public')
-        labels = {'is_public': 'Публичный — после проверки модератором другие ведущие смогут '
-                               'запустить его или скопировать себе'}
+        fields = ('title', 'description', 'christmas', 'is_public')
+        labels = {
+            'title': 'Название квиза',
+            'christmas': '🎄 Новогоднее оформление — снег, гирлянда, праздничные цвета и звуки '
+                         'в редакторе и во время игры',
+            'is_public': 'Публичный — после проверки модератором другие ведущие смогут '
+                         'запустить его или скопировать себе',
+        }
+        help_texts = {
+            'title': 'Его увидят игроки на экране и в телефонах.',
+            'christmas': 'Можно включить или выключить в любой момент, вопросы от этого не меняются.',
+        }
         widgets = {
             'title': forms.TextInput(attrs={'placeholder': 'Например, «Новогодний квиз»'}),
             'description': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Пара слов о квизе (необязательно)'}),
@@ -110,15 +119,19 @@ class RoundForm(forms.ModelForm):
         fields = ('title', 'round_type', 'time_limit', 'points', 'wrong_penalty')
         widgets = {
             'title': forms.TextInput(attrs={'placeholder': 'Например, «Разминка»'}),
+            'round_type': forms.RadioSelect,
             'time_limit': forms.NumberInput(attrs={'min': 1, 'max': 600}),
             'points': forms.NumberInput(attrs={'min': 0, 'max': 10000}),
         }
+        labels = {
+            'time_limit': 'Секунд на вопрос',
+            'points': 'Очков за верный ответ',
+            'wrong_penalty': 'Штраф за неверный ответ — вычитать очки вопроса',
+        }
         help_texts = {
-            'round_type': 'Кнопка — кто первый нажал, тот и отвечает вслух, ведущий решает «верно/неверно». '
-                          'Своя игра — табло «категория × цена»: игрок выбирает вопрос с телефона, '
-                          'отвечает кнопкой; очки вопроса = цена. '
-                          'Правда или миф — игроки поднимают флажок «Правда» или «Миф» (можно рискнуть ×2). '
-                          'В остальных типах игроки пишут ответ, он проверяется автоматически.',
+            'time_limit': 'Можно поменять у отдельного вопроса.',
+            'points': 'Можно поменять у отдельного вопроса.',
+            'wrong_penalty': 'В классической «Своей игре» штраф есть.',
         }
 
     def __init__(self, *args, **kwargs):
@@ -143,14 +156,14 @@ class QuestionForm(forms.ModelForm):
         model = Question
         fields = ('category', 'text', 'image', 'correct_answer', 'acceptable_answers', 'points', 'time_limit')
         widgets = {
-            'category': forms.TextInput(attrs={'placeholder': 'Только для «Своей игры», например «Мемы»'}),
+            'category': forms.TextInput(attrs={'placeholder': 'Например, «Мемы»'}),
             'text': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Текст вопроса или эмодзи-ребус'}),
             'correct_answer': forms.TextInput(attrs={'placeholder': 'Правильный ответ'}),
             'points': forms.NumberInput(attrs={'min': 0, 'max': 10000, 'placeholder': 'как в раунде'}),
             'time_limit': forms.NumberInput(attrs={'min': 1, 'max': 600, 'placeholder': 'как в раунде'}),
         }
-        labels = {'points': 'Очки', 'time_limit': 'Секунд'}
-        help_texts = {'points': '', 'time_limit': ''}
+        labels = {'category': 'Тема', 'text': 'Вопрос', 'points': 'Очки', 'time_limit': 'Секунд'}
+        help_texts = {'category': '', 'points': '', 'time_limit': ''}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

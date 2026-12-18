@@ -10,6 +10,9 @@ window.Sofa = (function () {
 
   var REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+  /** Новогоднее оформление квиза (класс на <html>, см. xmas.css). */
+  function isXmas() { return document.documentElement.classList.contains('theme-xmas'); }
+
   function $(id) { return document.getElementById(id); }
 
   /** Создаёт элемент и безопасно задаёт текст (как текст, а не как разметку). */
@@ -218,10 +221,34 @@ window.Sofa = (function () {
       if (!p) return;
       var step = el('div', 'step');
       step.dataset.place = String(i + 1);
-      if (i === 0) step.append(el('span', 'crown', '👑'));
-      step.append(avatar(p.nickname), el('span', 'nm', p.nickname), el('span', 'pts', p.score + ' очк.'), el('span', 'place', String(i + 1)));
+      var face = avatar(p.nickname);
+      if (i === 0 && isXmas()) {
+        // Победителю — шапка Деда Мороза вместо короны.
+        var wrap = el('span', 'xmas-hat-wrap');
+        wrap.append(face, santaHat());
+        face = wrap;
+      } else if (i === 0) {
+        step.append(el('span', 'crown', '👑'));
+      }
+      step.append(face, el('span', 'nm', p.nickname), el('span', 'pts', p.score + ' очк.'), el('span', 'place', String(i + 1)));
       box.append(step);
     });
+  }
+
+  function santaHat() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 60 50');
+    svg.setAttribute('class', 'xmas-hat');
+    svg.setAttribute('aria-hidden', 'true');
+    [['path', { d: 'M8 40 C 14 18, 30 4, 50 10 C 44 16, 42 26, 46 40 Z', class: 'cone' }],
+     ['rect', { x: 3, y: 36, width: 48, height: 11, rx: 5.5, class: 'fur' }],
+     ['circle', { cx: 51, cy: 11, r: 6, class: 'pom' }]].forEach(function (item) {
+      var node = document.createElementNS(ns, item[0]);
+      Object.keys(item[1]).forEach(function (k) { node.setAttribute(k, item[1][k]); });
+      svg.append(node);
+    });
+    return svg;
   }
 
   var ROUND_LABEL = {
@@ -318,6 +345,40 @@ window.Sofa = (function () {
 
   // ---------- конфетти ----------
 
+  /** Снежинка из трёх перекрещенных лучей с веточками. */
+  function drawFlake(ctx, r, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1.2, r / 4);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (var k = 0; k < 6; k++) {
+      var a = k * Math.PI / 3;
+      var cx = Math.cos(a), sy = Math.sin(a);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(cx * r, sy * r);
+      // веточка на середине луча
+      var mx = cx * r * 0.55, my = sy * r * 0.55;
+      ctx.moveTo(mx, my);
+      ctx.lineTo(mx + Math.cos(a + 0.7) * r * 0.3, my + Math.sin(a + 0.7) * r * 0.3);
+      ctx.moveTo(mx, my);
+      ctx.lineTo(mx + Math.cos(a - 0.7) * r * 0.3, my + Math.sin(a - 0.7) * r * 0.3);
+    }
+    ctx.stroke();
+  }
+
+  /** Пятиконечная звезда. */
+  function drawStar(ctx, r) {
+    ctx.beginPath();
+    for (var k = 0; k < 10; k++) {
+      var rad = k % 2 === 0 ? r : r * 0.45;
+      var a = -Math.PI / 2 + k * Math.PI / 5;
+      if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
   function confetti(opts) {
     if (REDUCED_MOTION) return;
     var count = (opts && opts.count) || 170;
@@ -327,7 +388,10 @@ window.Sofa = (function () {
     canvas.height = window.innerHeight;
     document.body.append(canvas);
     var ctx = canvas.getContext('2d');
-    var colors = ['#e7f40e', '#ffffff', '#4d8bff', '#ff6b84', '#2fe3a0', '#b36bff'];
+    var xmas = isXmas();
+    var colors = xmas
+      ? ['#ffffff', '#ffd24a', '#e8414f', '#ffffff', '#39d98a', '#cfe6ff']
+      : ['#e7f40e', '#ffffff', '#4d8bff', '#ff6b84', '#2fe3a0', '#b36bff'];
     var originY = canvas.height * 0.38;
     var parts = [];
     for (var i = 0; i < count; i++) {
@@ -354,7 +418,9 @@ window.Sofa = (function () {
         ctx.rotate(p.rot);
         ctx.globalAlpha = Math.min(1, p.life / 40);
         ctx.fillStyle = p.color;
-        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        if (!xmas) ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        else if (p.color === '#ffd24a') drawStar(ctx, p.size * 0.7);
+        else drawFlake(ctx, p.size * 0.65, p.color);
         ctx.restore();
       });
       frame += 1;
@@ -399,6 +465,26 @@ window.Sofa = (function () {
       osc.stop(t + dur + 0.05);
     }
 
+    /** Колокольчик: основной тон и неровный обертон с быстрым затуханием. */
+    function bell(freq, start, vol) {
+      tone(freq, start, 0.9, 'sine', vol || 0.16);
+      tone(freq * 2.76, start, 0.35, 'sine', (vol || 0.16) * 0.35);
+      tone(freq * 5.4, start, 0.15, 'sine', (vol || 0.16) * 0.15);
+    }
+
+    // Новогодние варианты звуков (тема квиза «Новогоднее оформление»).
+    var xmasLibrary = {
+      start: function () { bell(784, 0); bell(1047, 0.16); },
+      pick: function () { bell(1175, 0, 0.12); },
+      correct: function () { [784, 988, 1175, 1568].forEach(function (f, i) { bell(f, i * 0.09, 0.15); }); },
+      // «Jingle Bells» (народная мелодия, 1857): ми-ми-ми, ми-ми-ми, ми-соль-до-ре-ми
+      fanfare: function () {
+        var E = 659, G = 784, C = 523, D = 587;
+        [[E, 0], [E, 0.2], [E, 0.4], [E, 0.8], [E, 1.0], [E, 1.2], [E, 1.6], [G, 1.8], [C, 2.0], [D, 2.25], [E, 2.5]]
+          .forEach(function (n) { bell(n[0], n[1], 0.18); });
+      }
+    };
+
     var library = {
       tick: function () { tone(880, 0, 0.08, 'square', 0.07); },
       pick: function () { tone(392, 0, 0.1, 'triangle', 0.16); tone(587, 0.08, 0.1, 'triangle', 0.16); tone(784, 0.16, 0.2, 'triangle', 0.18); },
@@ -417,7 +503,11 @@ window.Sofa = (function () {
         try { localStorage.setItem('sofa-sound', on ? '1' : '0'); } catch (e) { /* ignore */ }
         if (on) ensure();
       },
-      play: function (name) { if (on && library[name]) library[name](); }
+      play: function (name) {
+        if (!on) return;
+        var fn = (isXmas() && xmasLibrary[name]) || library[name];
+        if (fn) fn();
+      }
     };
   })();
 
@@ -499,6 +589,7 @@ window.Sofa = (function () {
     flag: flag,
     ROUND_LABEL: ROUND_LABEL,
     CHOICE_LABEL: CHOICE_LABEL,
+    isXmas: isXmas,
     ripple: ripple,
     confetti: confetti,
     sound: sound,

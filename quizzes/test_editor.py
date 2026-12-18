@@ -191,7 +191,7 @@ class QuizEditorTests(TestCase):
 
     def test_round_pages_render(self):
         quiz, round_ = self.make_quiz()
-        new_page = self.client.get(f'/quizzes/{quiz.id}/rounds/new/')
+        new_page = self.client.get(f'/quizzes/{quiz.id}/rounds/new/?type=sync')
         self.assertContains(new_page, 'Новый раунд')
         self.assertContains(new_page, 'name="q-TOTAL_FORMS" value="3"')
         self.assertContains(new_page, 'enctype="multipart/form-data"')
@@ -260,3 +260,94 @@ class QuizEditorTests(TestCase):
         response = self.client.post('/api/sessions/', {'quiz_id': quiz.id})
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response['Location'].startswith('/host/'))
+
+    # --- выбор типа раунда и редакторы под тип ---
+
+    def test_new_round_starts_with_type_cards(self):
+        quiz, _ = self.make_quiz()
+        page = self.client.get(f'/quizzes/{quiz.id}/rounds/new/')
+        self.assertTemplateUsed(page, 'quizzes/round_type_choose.html')
+        for key in ('buzzer', 'board', 'truefalse', 'sync', 'emoji', 'media'):
+            self.assertContains(page, f'href="?type={key}"')
+        self.assertContains(page, 'Раунд 2')
+        # Неизвестный тип — снова карточки, а не форма.
+        self.assertTemplateUsed(self.client.get(f'/quizzes/{quiz.id}/rounds/new/?type=nope'),
+                                'quizzes/round_type_choose.html')
+
+    def test_chosen_type_gets_its_defaults(self):
+        quiz, _ = self.make_quiz()
+        page = self.client.get(f'/quizzes/{quiz.id}/rounds/new/?type=board')
+        self.assertTemplateUsed(page, 'quizzes/round_form.html')
+        self.assertContains(page, 'data-type="board"')
+        self.assertContains(page, 'value="Своя игра"')
+        self.assertContains(page, 'id="board-editor"')
+        self.assertTrue(page.context['round_form']['wrong_penalty'].value())
+        tf = self.client.get(f'/quizzes/{quiz.id}/rounds/new/?type=truefalse')
+        self.assertEqual(tf.context['round_form']['time_limit'].value(), 15)
+        self.assertContains(tf, 'id="q-template"')
+
+    def test_board_round_saved_from_table_cells(self):
+        """Табло присылает обычные поля formset: тема, цена и порядок клеток."""
+        quiz, _ = self.make_quiz()
+        cells = [
+            {'category': 'Мемы', 'points': '100', 'text': 'Мем 1', 'ORDER': '1'},
+            {'category': 'Мемы', 'points': '200', 'text': 'Мем 2', 'correct_answer': 'кот', 'ORDER': '2'},
+            {'category': 'Кино', 'points': '100', 'text': 'Фильм', 'ORDER': '3'},
+            {},  # пустая клетка-заготовка — пропускается
+        ]
+        response = self.client.post(f'/quizzes/{quiz.id}/rounds/new/?type=board',
+                                    round_data(title='Своя игра', round_type='board', questions=cells))
+        self.assertRedirects(response, f'/quizzes/{quiz.id}/edit/')
+        round_ = quiz.rounds.get(round_type='board')
+        self.assertEqual(
+            list(round_.questions.values_list('category', 'points', 'text', 'order')),
+            [('Мемы', 100, 'Мем 1', 1), ('Мемы', 200, 'Мем 2', 2), ('Кино', 100, 'Фильм', 3)],
+        )
+
+    def test_round_type_icon_on_quiz_page(self):
+        quiz, _ = self.make_quiz()
+        self.assertContains(self.client.get(f'/quizzes/{quiz.id}/edit/'), '✍️ Синхрон')
+
+    # --- новогоднее оформление ---
+
+    def test_christmas_checkbox_on_create(self):
+        page = self.client.get('/quizzes/new/')
+        self.assertContains(page, 'name="christmas"')
+        self.assertContains(page, 'xmas.js')            # предпросмотр темы прямо на странице
+        self.assertNotContains(page, 'theme-xmas')
+        self.client.post('/quizzes/new/', {'title': 'Ёлка', 'christmas': 'on'})
+        quiz = Quiz.objects.get(title='Ёлка')
+        self.assertTrue(quiz.christmas)
+        self.assertContains(self.client.get(f'/quizzes/{quiz.id}/edit/'), 'theme-xmas')
+        self.assertContains(self.client.get(f'/quizzes/{quiz.id}/rounds/new/'), 'theme-xmas')
+
+    def test_christmas_toggle_does_not_send_to_moderation(self):
+        quiz, _ = self.make_quiz(is_public=True)
+        self.client.post(f'/quizzes/{quiz.id}/edit/', {'title': quiz.title, 'is_public': 'on', 'christmas': 'on'})
+        quiz.refresh_from_db()
+        self.assertTrue(quiz.christmas)
+        self.assertEqual(quiz.moderation, Quiz.Moderation.APPROVED)
+
+    def test_copy_keeps_christmas(self):
+        quiz, _ = self.make_quiz(christmas=True)
+        self.client.post(f'/quizzes/{quiz.id}/copy/')
+        self.assertTrue(Quiz.objects.exclude(pk=quiz.pk).get().christmas)
+
+    def test_game_screens_get_christmas_theme(self):
+        quiz, _ = self.make_quiz(christmas=True)
+        response = self.client.post('/api/sessions/', {'quiz_id': quiz.id})
+        host = self.client.get(response['Location'])
+        self.assertContains(host, 'theme-xmas')
+        self.assertContains(host, 'xmas.css')
+        code = host.context['session'].join_code
+        for url in (f'/screen/{code}/', f'/join/{code}/'):
+            page = self.client.get(url)
+            self.assertContains(page, 'theme-xmas', msg_prefix=url)
+            self.assertContains(page, 'Новым годом', msg_prefix=url)
+
+    def test_plain_quiz_has_no_christmas_theme(self):
+        quiz, _ = self.make_quiz()
+        response = self.client.post('/api/sessions/', {'quiz_id': quiz.id})
+        host = self.client.get(response['Location'])
+        self.assertNotContains(host, 'theme-xmas')
+        self.assertNotContains(host, 'xmas.js')

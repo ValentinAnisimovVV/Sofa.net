@@ -70,6 +70,8 @@ class Quiz(models.Model):
     )
     description = models.TextField(blank=True, verbose_name='Описание')
     is_public = models.BooleanField(default=False, verbose_name='Публичный')
+    # Оформление, а не содержимое: на модерацию не влияет.
+    christmas = models.BooleanField(default=False, verbose_name='Новогоднее оформление')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Создан')
 
     # Модерация. «Одобрен» относится к содержимому на момент проверки:
@@ -194,6 +196,11 @@ class Round(models.Model):
 
     def __str__(self):
         return f'{self.quiz.title} — {self.title}'
+
+    @property
+    def type_icon(self):
+        from .round_types import ROUND_TYPE_INFO
+        return ROUND_TYPE_INFO.get(self.round_type, {}).get('icon', '')
 
 
 class Question(models.Model):

@@ -1,0 +1,58 @@
+{# Один вопрос раунда. Поля, которые нужны не всем типам, помечены only-*/hide-* — их прячет CSS по data-type формы. #}
+<fieldset class="card pad q-card{% if form.errors %} has-error{% endif %}" data-existing="{% if form.instance.pk %}1{% else %}0{% endif %}">
+  <legend class="sr-only">Вопрос</legend>
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+  {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  <div class="q-card-head">
+    <span class="h-sm q-num">{% if form.instance.pk %}Вопрос {{ number }}{% else %}Новый вопрос{% endif %}</span>
+    {% if form.instance.pk %}
+      <label class="q-delete">{{ form.DELETE }} Удалить вопрос</label>
+    {% endif %}
+  </div>
+
+  <div class="only-board row-category">
+    {% with field=form.category %}{% include 'partials/field.html' %}{% endwith %}
+  </div>
+
+  <div class="form-row{% if form.text.errors %} has-error{% endif %}">
+    <label for="{{ form.text.id_for_label }}">
+      <span class="lbl t-default">Вопрос</span>
+      <span class="lbl t-truefalse">Утверждение</span>
+      <span class="lbl t-emoji">Ребус из эмодзи</span>
+      <span class="req" aria-hidden="true">*</span>
+    </label>
+    {{ form.text }}
+    <div class="help only-truefalse">Например: «Ёлку впервые нарядили в Риге». Игроки решат — правда это или миф.</div>
+    {% for error in form.text.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    <div class="only-emoji emoji-tools" hidden>
+      <div class="emoji-preview" aria-live="polite" aria-label="Так ребус увидят игроки"></div>
+      <div class="emoji-palette" role="group" aria-label="Вставить эмодзи"></div>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-row row-answer{% if form.correct_answer.errors %} has-error{% endif %}">
+      <label for="{{ form.correct_answer.id_for_label }}">
+        <span class="lbl a-default">Правильный ответ</span>
+        <span class="lbl a-judged">Ответ — подсказка для вас</span>
+        <span class="lbl a-truefalse">Это правда или миф?</span>
+      </label>
+      {{ form.correct_answer }}
+      <div class="help only-judged">Игроки отвечают вслух, вы решаете «верно» или «неверно».</div>
+      {% for error in form.correct_answer.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="hide-judged row-variants">
+      {% with field=form.acceptable_answers %}{% include 'partials/field.html' %}{% endwith %}
+    </div>
+  </div>
+
+  <div class="form-grid small-fields">
+    <div class="row-image">
+      {% with field=form.image %}{% include 'partials/field.html' %}{% endwith %}
+      {% if form.instance.image %}<img class="q-thumb" src="{{ form.instance.image.url }}" alt="Текущая картинка">{% endif %}
+    </div>
+    <div class="row-points">{% with field=form.points %}{% include 'partials/field.html' %}{% endwith %}</div>
+    <div class="row-time">{% with field=form.time_limit %}{% include 'partials/field.html' %}{% endwith %}</div>
+    <div class="row-order">{% with field=form.ORDER %}{% include 'partials/field.html' %}{% endwith %}</div>
+  </div>
+</fieldset>
