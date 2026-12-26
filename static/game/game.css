@@ -799,6 +799,10 @@ body.screen .qr-card img { width: min(100%, 26rem); }
 .tf-verdict.truth { color: var(--ok); background: rgba(47, 227, 160, 0.12); border: 2px solid rgba(47, 227, 160, 0.55); }
 .tf-verdict.myth { color: var(--bad); background: rgba(255, 107, 132, 0.12); border: 2px solid rgba(255, 107, 132, 0.55); }
 .tf-verdict.enter { animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+/* Пояснение «почему правда / миф»: экран для зала, пульт и телефон */
+.tf-why { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.4; }
+.flags-box .tf-why { font-size: clamp(1.15rem, 2vw, 1.7rem); }
+.result-banner .tf-why { margin-top: 6px; }
 .tf-tally { display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 1.2rem; }
 .tf-tally .truth { color: var(--ok); }
 .tf-tally .myth { color: var(--bad); }

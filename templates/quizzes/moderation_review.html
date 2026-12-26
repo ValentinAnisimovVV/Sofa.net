@@ -41,6 +41,7 @@
                 {% if question.image %}<img class="review-img" src="{{ question.image.url }}" alt="Картинка к вопросу {{ forloop.counter }}" loading="lazy">{% endif %}
                 {% if question.correct_answer %}<p><span class="q-ans">{{ question.correct_answer }}</span></p>{% endif %}
                 {% if question.acceptable_answers %}<p class="muted">Также: {{ question.acceptable_answers|join:", " }}</p>{% endif %}
+                {% if question.explanation %}<p class="muted">Пояснение: {{ question.explanation|linebreaksbr }}</p>{% endif %}
               </li>
             {% empty %}
               <li class="muted">Вопросов нет.</li>

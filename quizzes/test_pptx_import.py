@@ -134,6 +134,9 @@ class PptxImportTests(TestCase):
         self.assertTrue(image_q.image)
         self.assertEqual(image_q.points, 400)
         self.assertEqual(quiz.validation_problems(), [])
+        self.assertFalse(quiz.christmas)
+        call_command('import_pptx', path, owner='host', title='Ёлка', christmas=True, stdout=io.StringIO())
+        self.assertTrue(Quiz.objects.get(title='Ёлка').christmas)
 
 
 @override_settings(MEDIA_ROOT=MEDIA)
@@ -158,6 +161,23 @@ class PptxUploadViewTests(TestCase):
     def test_title_from_form(self):
         self.upload(build_pptx(SAMPLE).getvalue(), title='Новогодний')
         self.assertTrue(Quiz.objects.filter(author=self.user, title='Новогодний').exists())
+
+    def test_christmas_checkbox(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, 'name="christmas"')
+        self.assertContains(page, 'xmas.js')            # предпросмотр темы прямо на странице
+        self.assertNotContains(page, 'theme-xmas')
+
+        # После ошибки в файле галочка и тема остаются включёнными.
+        failed = self.upload(b'not a zip at all', christmas='on')
+        self.assertContains(failed, 'theme-xmas')
+        self.assertTrue(failed.context['form']['christmas'].value())
+
+        response = self.upload(build_pptx(SAMPLE).getvalue(), title='Ёлка', christmas='on')
+        self.assertTrue(Quiz.objects.get(title='Ёлка').christmas)
+        self.assertContains(self.client.get(response.url), 'theme-xmas')
+        self.upload(build_pptx(SAMPLE).getvalue(), title='Обычный')
+        self.assertFalse(Quiz.objects.get(title='Обычный').christmas)
 
     def test_wrong_extension_and_broken_file_are_rejected(self):
         response = self.upload(b'hello', name='quiz.ppt')

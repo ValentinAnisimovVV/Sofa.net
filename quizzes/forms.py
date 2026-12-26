@@ -53,20 +53,25 @@ class LinesField(forms.CharField):
             raise forms.ValidationError('Не больше 30 вариантов ответа.')
 
 
+# Одна и та же галочка — в настройках квиза и в импорте презентации.
+CHRISTMAS_LABEL = ('🎄 Новогоднее оформление — снег, гирлянда, праздничные цвета и звуки '
+                   'в редакторе и во время игры')
+CHRISTMAS_HELP = 'Можно включить или выключить в любой момент, вопросы от этого не меняются.'
+
+
 class QuizForm(forms.ModelForm):
     class Meta:
         model = Quiz
         fields = ('title', 'description', 'christmas', 'is_public')
         labels = {
             'title': 'Название квиза',
-            'christmas': '🎄 Новогоднее оформление — снег, гирлянда, праздничные цвета и звуки '
-                         'в редакторе и во время игры',
+            'christmas': CHRISTMAS_LABEL,
             'is_public': 'Публичный — после проверки модератором другие ведущие смогут '
                          'запустить его или скопировать себе',
         }
         help_texts = {
             'title': 'Его увидят игроки на экране и в телефонах.',
-            'christmas': 'Можно включить или выключить в любой момент, вопросы от этого не меняются.',
+            'christmas': CHRISTMAS_HELP,
         }
         widgets = {
             'title': forms.TextInput(attrs={'placeholder': 'Например, «Новогодний квиз»'}),
@@ -92,6 +97,7 @@ class PptxImportForm(forms.Form):
         required=False,
         help_text='Пусто — возьмём имя файла.',
     )
+    christmas = forms.BooleanField(label=CHRISTMAS_LABEL, required=False, help_text=CHRISTMAS_HELP)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -154,16 +160,22 @@ class QuestionForm(forms.ModelForm):
 
     class Meta:
         model = Question
-        fields = ('category', 'text', 'image', 'correct_answer', 'acceptable_answers', 'points', 'time_limit')
+        fields = ('category', 'text', 'image', 'correct_answer', 'acceptable_answers', 'explanation',
+                  'points', 'time_limit')
         widgets = {
             'category': forms.TextInput(attrs={'placeholder': 'Например, «Мемы»'}),
             'text': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Текст вопроса или эмодзи-ребус'}),
             'correct_answer': forms.TextInput(attrs={'placeholder': 'Правильный ответ'}),
+            'explanation': forms.Textarea(attrs={
+                'rows': 2, 'placeholder': 'Например: первую ёлку нарядили в Риге в 1510 году',
+            }),
             'points': forms.NumberInput(attrs={'min': 0, 'max': 10000, 'placeholder': 'как в раунде'}),
             'time_limit': forms.NumberInput(attrs={'min': 1, 'max': 600, 'placeholder': 'как в раунде'}),
         }
-        labels = {'category': 'Тема', 'text': 'Вопрос', 'points': 'Очки', 'time_limit': 'Секунд'}
-        help_texts = {'category': '', 'points': '', 'time_limit': ''}
+        labels = {'category': 'Тема', 'text': 'Вопрос', 'points': 'Очки', 'time_limit': 'Секунд',
+                  'explanation': 'Пояснение: почему это правда или миф'}
+        help_texts = {'category': '', 'points': '', 'time_limit': '',
+                      'explanation': 'Необязательно. Игроки увидят его вместе с правильным ответом.'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

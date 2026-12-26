@@ -360,7 +360,7 @@ def check_limits(rounds):
                                   f'допускается не больше {MAX_QUESTIONS_PER_ROUND}.')
 
 
-def import_quiz(path_or_file, author, title, rounds=None, warnings=None):
+def import_quiz(path_or_file, author, title, rounds=None, warnings=None, christmas=False):
     """Создаёт приватный квиз из презентации. Возвращает (квиз, предупреждения).
 
     rounds/warnings можно передать готовыми (после parse_presentation), чтобы не разбирать файл дважды.
@@ -385,7 +385,7 @@ def import_quiz(path_or_file, author, title, rounds=None, warnings=None):
         images[name] = prepared
 
     with transaction.atomic():
-        quiz = Quiz.objects.create(title=title[:200], author=author, is_public=False)
+        quiz = Quiz.objects.create(title=title[:200], author=author, is_public=False, christmas=christmas)
         for r_order, r in enumerate(rounds, start=1):
             round_ = Round.objects.create(quiz=quiz, order=r_order, title=r.title[:200],
                                           round_type=r.round_type,

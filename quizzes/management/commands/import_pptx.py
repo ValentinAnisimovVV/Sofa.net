@@ -13,9 +13,10 @@ class Command(BaseCommand):
         parser.add_argument('path', help='Файл .pptx')
         parser.add_argument('--owner', required=True, help='Логин ведущего, которому достанется квиз')
         parser.add_argument('--title', help='Название квиза (по умолчанию — имя файла)')
+        parser.add_argument('--christmas', action='store_true', help='Включить новогоднее оформление')
         parser.add_argument('--dry-run', action='store_true', help='Только показать, что будет создано')
 
-    def handle(self, *args, path, owner, title=None, dry_run=False, **options):
+    def handle(self, *args, path, owner, title=None, christmas=False, dry_run=False, **options):
         file = Path(path)
         if not file.is_file():
             raise CommandError(f'Файл не найден: {file}')
@@ -35,7 +36,8 @@ class Command(BaseCommand):
                 for w in warnings:
                     self.stdout.write(self.style.WARNING(w))
                 return
-            quiz, warnings = import_quiz(file, author, title or file.stem, rounds, warnings)
+            quiz, warnings = import_quiz(file, author, title or file.stem, rounds, warnings,
+                                         christmas=christmas)
         except PptxImportError as exc:
             raise CommandError(str(exc))
         for w in warnings:

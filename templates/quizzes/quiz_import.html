@@ -14,7 +14,11 @@
     <p class="muted">Загрузите презентацию PowerPoint — раунды, вопросы, ответы и картинки перенесутся в новый квиз.
       Он будет приватным, после загрузки его можно поправить в редакторе.</p>
     {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-    {% for field in form %}{% include 'partials/field.html' %}{% endfor %}
+    {% with field=form.file %}{% include 'partials/field.html' %}{% endwith %}
+    {% with field=form.title %}{% include 'partials/field.html' %}{% endwith %}
+    <div class="theme-check">
+      {% with field=form.christmas %}{% include 'partials/field.html' %}{% endwith %}
+    </div>
 
     <details>
       <summary>Как оформить презентацию</summary>

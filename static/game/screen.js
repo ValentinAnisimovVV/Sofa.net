@@ -186,6 +186,9 @@
 
     var verdict = $('tf-verdict');
     verdict.hidden = !revealed;
+    var why = (revealed && s.reveal.explanation) || '';
+    $('tf-why').textContent = why;
+    $('tf-why').hidden = !why;
     var tally = $('tf-tally');
     tally.hidden = !revealed;
     if (revealed) {

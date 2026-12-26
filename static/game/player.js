@@ -314,6 +314,9 @@
     $('result-ico').textContent = kind === 'ok' ? '✔' : (kind === 'bad' ? '✘' : '•');
     $('result-title').textContent = title;
     $('result-sub').textContent = sub.join(' · ');
+    var why = s.reveal.explanation || '';
+    $('result-why').textContent = why;
+    $('result-why').hidden = !why;
     box.hidden = false;
 
     if (kind === 'ok') {

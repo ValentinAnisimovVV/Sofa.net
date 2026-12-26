@@ -66,7 +66,7 @@
   }
   function isBlank(card) {
     return !isExisting(card) && !val(card, 'text') && !val(card, 'correct_answer') &&
-      !val(card, 'acceptable_answers') && !hasImage(card);
+      !val(card, 'acceptable_answers') && !val(card, 'explanation') && !hasImage(card);
   }
   function hasErrors(card) { return card.classList.contains('has-error'); }
 
@@ -99,7 +99,7 @@
       if (d) d.checked = true;
       card.classList.add('deleted');
     } else {
-      ['category', 'text', 'correct_answer', 'acceptable_answers', 'points', 'time_limit', 'ORDER'].forEach(function (n) {
+      ['category', 'text', 'correct_answer', 'acceptable_answers', 'explanation', 'points', 'time_limit', 'ORDER'].forEach(function (n) {
         setVal(card, n, '');
       });
       var img = field(card, 'image');

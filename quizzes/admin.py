@@ -25,6 +25,7 @@ class QuestionInLine(admin.StackedInline):
             'text',
             'image',
             ('correct_answer', 'acceptable_answers'),
+            'explanation',
         )}),
     )
     formfield_overrides = {

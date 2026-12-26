@@ -150,6 +150,9 @@
 
     $('reveal-box').hidden = s.phase !== 'revealed';
     $('reveal-answer').textContent = s.reveal ? (s.reveal.correct_answer || '—') : '';
+    var why = (s.reveal && s.reveal.explanation) || '';
+    $('reveal-why').textContent = why;
+    $('reveal-why').hidden = !why;
 
     $('btn-next').textContent = s.phase === 'board'
       ? 'Выбирают вопрос на табло…'

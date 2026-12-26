@@ -177,6 +177,13 @@ class TrueFalseTests(TestCase):
         boris_result = next(r for r in reveal['results'] if r['nickname'] == 'Борис')
         self.assertEqual((boris_result['choice'], boris_result['confident']), ('myth', True))
 
+    def test_explanation_is_shown_only_after_reveal(self):
+        self.tf_q.explanation = 'В них есть калий-40'
+        self.tf_q.save()
+        self.assertNotIn('калий-40', str(services.build_state(self.sid, host=True)))
+        services.reveal_question(self.sid)
+        self.assertEqual(services.build_state(self.sid)['reveal']['explanation'], 'В них есть калий-40')
+
     def test_change_mind_until_time_is_up(self):
         anya = self.players[0]
         services.submit_answer(self.sid, anya.id, 'myth', confident=True)

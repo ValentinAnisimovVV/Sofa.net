@@ -124,7 +124,7 @@ class Quiz(models.Model):
             parts += [str(round_.pk), round_.title, round_.round_type]
             for q in round_.questions.all():
                 parts += [str(q.pk), q.category, q.text, q.image.name if q.image else '', q.correct_answer,
-                          json.dumps(q.acceptable_answers, ensure_ascii=False)]
+                          json.dumps(q.acceptable_answers, ensure_ascii=False), q.explanation]
         return hashlib.sha256('\x1f'.join(parts).encode('utf-8')).hexdigest()[:32]
 
     def get_edit_url(self):
@@ -235,6 +235,12 @@ class Question(models.Model):
         blank=True,
         verbose_name='Допустимые варианты ответа',
         help_text='Список строк: ["ёлка", "елка", "новогодняя ёлка"]',
+    )
+    explanation = models.TextField(
+        max_length=500,
+        blank=True,
+        verbose_name='Пояснение',
+        help_text='Для «Правда или миф»: почему это правда или миф. Игроки увидят его после ответа.',
     )
     points = models.PositiveIntegerField(
         null=True,

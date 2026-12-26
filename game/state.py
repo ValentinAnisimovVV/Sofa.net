@@ -92,6 +92,7 @@ def _reveal_block(question: Question, buzzes: List[Buzz], answers: List[Answer])
     if true_false:
         verdict = truth_value(question.correct_answer)
         block['verdict'] = verdict
+        block['explanation'] = question.explanation
         block['correct_answer'] = TRUTH_LABELS.get(verdict, question.correct_answer)
         block['tally'] = {
             TRUTH: sum(1 for r in results if r.get('choice') == TRUTH),

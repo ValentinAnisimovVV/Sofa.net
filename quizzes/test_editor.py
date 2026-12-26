@@ -304,6 +304,34 @@ class QuizEditorTests(TestCase):
             [('Мемы', 100, 'Мем 1', 1), ('Мемы', 200, 'Мем 2', 2), ('Кино', 100, 'Фильм', 3)],
         )
 
+    def test_truefalse_explanation_is_saved_and_optional(self):
+        quiz = Quiz.objects.create(title='Q', author=self.host)
+        page = self.client.get(f'/quizzes/{quiz.id}/rounds/new/?type=truefalse')
+        self.assertContains(page, 'name="q-0-explanation"')
+        before = quiz.content_fingerprint()
+        response = self.client.post(f'/quizzes/{quiz.id}/rounds/new/', round_data(round_type='truefalse', questions=[
+            {'text': 'Бананы радиоактивны', 'correct_answer': 'Правда', 'explanation': 'В них есть калий-40'},
+            {'text': 'Молния не бьёт дважды', 'correct_answer': 'Миф'},
+            {'text': '', 'explanation': ''},
+        ]))
+        self.assertRedirects(response, f'/quizzes/{quiz.id}/edit/')
+        round_ = quiz.rounds.get()
+        self.assertEqual(list(round_.questions.values_list('explanation', flat=True)), ['В них есть калий-40', ''])
+        self.assertContains(self.client.get(f'/rounds/{round_.id}/edit/'), 'В них есть калий-40')
+
+        # Модератор одобряет и пояснение тоже: его правка меняет отпечаток версии.
+        saved = quiz.content_fingerprint()
+        self.assertNotEqual(before, saved)
+        round_.questions.filter(order=1).update(explanation='Другое')
+        self.assertNotEqual(quiz.content_fingerprint(), saved)
+
+    def test_too_long_explanation_is_rejected(self):
+        quiz = Quiz.objects.create(title='Q', author=self.host)
+        response = self.client.post(f'/quizzes/{quiz.id}/rounds/new/', round_data(round_type='truefalse', questions=[
+            {'text': 'Утверждение', 'correct_answer': 'Миф', 'explanation': 'я' * 501}]))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(quiz.rounds.exists())
+
     def test_round_type_icon_on_quiz_page(self):
         quiz, _ = self.make_quiz()
         self.assertContains(self.client.get(f'/quizzes/{quiz.id}/edit/'), '✍️ Синхрон')

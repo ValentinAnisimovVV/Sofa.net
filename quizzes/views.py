@@ -91,7 +91,8 @@ def quiz_import(request):
             form.add_error(None, 'Слишком много новых квизов за час — попробуйте позже.')
         else:
             try:
-                quiz, warnings = import_quiz(form.cleaned_data['file'], request.user, form.quiz_title())
+                quiz, warnings = import_quiz(form.cleaned_data['file'], request.user, form.quiz_title(),
+                                             christmas=form.cleaned_data['christmas'])
             except PptxImportError as exc:
                 form.add_error('file', str(exc))
             else:
@@ -103,7 +104,11 @@ def quiz_import(request):
                 if len(warnings) > WARNINGS_SHOWN:
                     messages.warning(request, f'…и ещё предупреждений: {len(warnings) - WARNINGS_SHOWN}')
                 return redirect('quiz_edit', pk=quiz.pk)
-    return render(request, 'quizzes/quiz_import.html', {'form': form})
+    return render(request, 'quizzes/quiz_import.html', {
+        'form': form,
+        'xmas': bool(form['christmas'].value()),
+        'xmas_assets': True,      # предпросмотр темы галочкой, как при создании квиза
+    })
 
 
 @login_required

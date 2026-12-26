@@ -46,6 +46,10 @@
     </div>
   </div>
 
+  <div class="only-truefalse row-explanation">
+    {% with field=form.explanation %}{% include 'partials/field.html' %}{% endwith %}
+  </div>
+
   <div class="form-grid small-fields">
     <div class="row-image">
       {% with field=form.image %}{% include 'partials/field.html' %}{% endwith %}
