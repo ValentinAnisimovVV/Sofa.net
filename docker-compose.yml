@@ -38,12 +38,13 @@ services:
     # Один экземпляр: таймеры вопросов и лимиты по IP живут в памяти процесса.
     # Не масштабируйте через --scale, пока таймеры не вынесены в отдельный воркер.
 
-  # Раз в сутки удаляет завершённые и брошенные игры.
+  # Раз в сутки удаляет завершённые и брошенные игры и ничьи картинки.
   cleanup:
     <<: *app
     command: >
       sh -c 'while :; do
                python manage.py cleanup_sessions --finished-days 7 --stale-hours 24;
+               python manage.py cleanup_images;
                sleep 86400;
              done'
     environment:
@@ -53,6 +54,8 @@ services:
       REDIS_URL: redis://redis:6379/0
       SKIP_MIGRATE: "1"
       SKIP_COLLECTSTATIC: "1"
+    volumes:
+      - media:/app/media
     healthcheck:
       disable: true
     depends_on:

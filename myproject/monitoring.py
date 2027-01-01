@@ -91,9 +91,8 @@ def build_logging(log_dir='', admins=False, debug=True):
     request_handlers = list(root_handlers)
     if admins and not debug:
         handlers['mail_admins'] = {
-            'class': 'django.utils.log.AdminEmailHandler',
+            'class': 'myproject.mail_handler.SafeAdminEmailHandler',
             'level': 'ERROR',
-            'include_html': False,
         }
         request_handlers.append('mail_admins')
 

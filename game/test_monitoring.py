@@ -5,11 +5,13 @@ from pathlib import Path
 from unittest import mock
 
 import sentry_sdk
+from django.core import mail
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import path
 from sentry_sdk.transport import Transport
 
+from myproject.mail_handler import SafeAdminEmailHandler
 from myproject.monitoring import build_logging, init_sentry, scrub_event
 
 
@@ -132,3 +134,34 @@ class MonitoringCommandTests(TestCase):
         text = out.getvalue()
         self.assertIn('Журнал: записано', text)
         self.assertIn('Sentry', text)
+
+
+@override_settings(ADMINS=[('Admin', 'admin@example.com')])
+class AdminMailPrivacyTests(TestCase):
+    """Сбой при регистрации: письмо администратору приходит, но без данных пользователя."""
+
+    def test_signup_crash_mail_has_no_personal_data(self):
+        handler = SafeAdminEmailHandler()
+        logger = logging.getLogger('django.request')
+        logger.addHandler(handler)
+        self.addCleanup(logger.removeHandler, handler)
+        self.client.raise_request_exception = False
+        error = RuntimeError('Key (email)=(player@example.com) already exists')
+        with mock.patch('accounts.views.SignUpForm.save', side_effect=error):
+            response = self.client.post('/accounts/signup/?next=/secret-next/', {
+                'username': 'secretuser', 'email': 'player@example.com',
+                'password1': 'Xk29!sofaPP', 'password2': 'Xk29!sofaPP',
+            }, REMOTE_ADDR='203.0.113.7')
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(len(mail.outbox), 1)
+        text = mail.outbox[0].subject + mail.outbox[0].body
+        self.assertIn('RuntimeError', text)
+        self.assertIn('POST /accounts/signup/', text)
+        self.assertIn('accounts', text)
+        for private in ('secretuser', 'player@example.com', 'Xk29!sofaPP', '203.0.113.7', 'secret-next'):
+            self.assertNotIn(private, text)
+
+    def test_production_logging_uses_safe_handler(self):
+        config = build_logging(admins=True, debug=False)
+        self.assertEqual(config['handlers']['mail_admins']['class'],
+                         'myproject.mail_handler.SafeAdminEmailHandler')

@@ -292,6 +292,13 @@ class LaunchReadinessTests(TestCase):
             self.assertIn('/privacy/', html, page)
             self.assertIn('/terms/', html, page)
 
+    def test_player_sees_privacy_notice_before_joining(self):
+        host = User.objects.create_user('notice-host', password='x')
+        session = GameSession.objects.create(quiz=Quiz.objects.create(title='Q', author=host), host=host)
+        response = self.client.get(f'/join/{session.join_code}/')
+        self.assertContains(response, 'href="/privacy/"')
+        self.assertContains(response, 'соглашаетесь на обработку')
+
     @override_settings(PUBLIC_BASE_URL='https://sofa.example')
     def test_robots_and_sitemap(self):
         robots = self.client.get('/robots.txt')

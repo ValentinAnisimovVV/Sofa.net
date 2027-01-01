@@ -107,7 +107,7 @@ PUBLIC_BASE_URL=http://192.168.0.10:8000
 | Что | Как включить |
 |---|---|
 | Sentry — все необработанные ошибки страниц и `logger.error`/`exception` (в т. ч. в WebSocket-обработчиках) | `SENTRY_DSN` (бесплатный тариф sentry.io подходит) |
-| Письмо о каждой 500-й ошибке | `DJANGO_ADMINS` + настроенная почта, только при `DJANGO_DEBUG=0` |
+| Письмо о каждой 500-й ошибке (адрес страницы, тип ошибки и стек, без личных данных) | `DJANGO_ADMINS` + настроенная почта, только при `DJANGO_DEBUG=0` |
 | Файл журнала с ротацией | `LOG_DIR` |
 | Доступность сайта | `/healthz/` → `200 {"status": "ok"}` или `503`, если не отвечает база. Подключите к UptimeRobot / Better Stack |
 
@@ -122,6 +122,7 @@ cookie, IP-заголовки; переменные стека с «email», «n
 ```powershell
 .\.venv\Scripts\python.exe manage.py test
 .\.venv\Scripts\python.exe manage.py cleanup_sessions --finished-days 7 --stale-hours 24
+.\.venv\Scripts\python.exe manage.py cleanup_images --dry-run     # картинки, оставшиеся без вопросов
 ```
 
 ## Устройство

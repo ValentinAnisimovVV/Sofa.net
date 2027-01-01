@@ -14,6 +14,9 @@
     <label for="nickname" class="sr-only">Ваш ник</label>
     <input id="nickname" class="field" maxlength="30" placeholder="Твой ник" autocomplete="nickname" autocapitalize="words" enterkeyhint="go">
     <button id="btn-join" class="btn primary big" type="submit">Войти в игру</button>
+    <p class="muted fine-print">Нажимая «Войти в игру», вы соглашаетесь на обработку ника и ответов в соответствии
+      с <a href="{% url 'privacy' %}" target="_blank" rel="noopener">политикой конфиденциальности</a>.
+      Ник увидят все участники игры — не указывайте фамилию и контакты.</p>
     <p id="join-error" class="error" role="alert"></p>
   </form>
 

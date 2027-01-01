@@ -8,7 +8,7 @@
                             ├─ /ws/               ─► web:8000 (daphne, WebSocket)
                             └─ всё остальное       ─► web:8000 (Django)
                  web ─► db (PostgreSQL 16), redis (канал-слой)
-                 cleanup — раз в сутки удаляет старые игры
+                 cleanup — раз в сутки удаляет старые игры и ничьи картинки
                  certbot — продление сертификата
 ```
 

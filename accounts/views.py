@@ -5,6 +5,7 @@ from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from game.ratelimit import WindowCounter
@@ -33,6 +34,7 @@ def _safe_next(request):
     return ''
 
 
+@sensitive_post_parameters()     # почта и пароль не попадают в отчёты об ошибках
 @require_http_methods(['GET', 'POST'])
 def signup(request):
     if request.user.is_authenticated:
